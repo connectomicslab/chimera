@@ -188,6 +188,7 @@ class Chimera:
         self,
         wm_index_offset: int = 3000,
         reg2rem: list | str | None = None,
+        gyral_wm: bool | None = None,
     ):
         """Create the table of regions produced by the Chimera parcellation.
 
@@ -198,6 +199,7 @@ class Chimera:
             wm_index_offset=wm_index_offset,
             reg2rem=reg2rem,
             pipe_dict=self.pipe_dict,
+            gyral_wm=gyral_wm,
         )
 
     def export_table(self, out_basename: str = None, format: list | str = "tsv"):

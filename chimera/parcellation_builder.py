@@ -37,10 +37,23 @@ import numpy as np
 from clabtoolkit.colorstools import ColorTableLoader
 
 from .config_manager import _pipeline_info
-from .parcellation import _mix_side_prop, create_extra_regions_parc
+from .parcellation import (
+    _mix_side_prop,
+    create_extra_regions_parc,
+    read_extra_regions,
+)
 from .processing import launch_fsl_first, run_command
+from .reference_table import (
+    apply_reference_table,
+    build_reference_table,
+    cortical_regions,
+    noncortical_supras,
+    save_parcellation,
+    sides_from_table,
+    supra_sides,
+)
 from .region_table import build_lut_header
-from .validation import fix_wm_codes, validate_parcellation
+from .validation import validate_parcellation
 
 
 class ParcellationBuilder:
@@ -461,19 +474,9 @@ class ParcellationBuilder:
         # Building the main header information for the LUT file
         self.glob_header_info = build_lut_header(self.chim)
 
-        # Processing that will be perfomed for multiple supra-regions
-        gm_sub_names = list(self.parc_dict.keys())
-
-        # Remove 'Cortical', 'GyralWM' and 'WhiteMatter' from the list
-        if "Cortical" in gm_sub_names:
-            gm_sub_names.remove("Cortical")
-
-        if "GyralWM" in gm_sub_names:
-            gm_sub_names.remove("GyralWM")
-
-        if "WhiteMatter" in self.supra_names:
-            gm_sub_names.remove("WhiteMatter")
-        self.gm_sub_names = gm_sub_names
+        # Supra-regions processed from their TSV regions (all but 'Cortical',
+        # 'GyralWM' and 'WhiteMatter'), in the order they are assembled
+        self.gm_sub_names = noncortical_supras(self.parc_dict)
 
         # Taking the image dimensions and the affine matrix in native space
         t1_image = nib.load(t1)
@@ -1783,25 +1786,27 @@ class ParcellationBuilder:
         rh_ctx_parc = copy.deepcopy(ctx_parc)
 
         lh_ctx_parc.keep_by_name(names2keep="ctx-lh-")
-        nlh_ctx = len(lh_ctx_parc.index)
         rh_ctx_parc.keep_by_name(names2keep="ctx-rh-")
-        nrh_ctx = len(rh_ctx_parc.index)
+
+        # The codes given while assembling are provisional: the final ones are
+        # set by name from the reference table once all the regions are in the
+        # image. They only need to be distinct.
 
         # White Matter for the Right Hemisphere
+        nrh_wm = 0
         tmp_rh = cltmisc.filter_by_substring(ctx_parc.name, "wm-rh-")
         if tmp_rh:
             rh_wm_parc = copy.deepcopy(ctx_parc)
             rh_wm_parc.keep_by_name(names2keep=tmp_rh)
             rh_wm_parc.rearrange(offset=3000)
+            nrh_wm = len(rh_wm_parc.index)
 
         # White Matter for the Left Hemisphere
         tmp_lh = cltmisc.filter_by_substring(ctx_parc.name, "wm-lh-")
         if tmp_lh:
             lh_wm_parc = copy.deepcopy(ctx_parc)
             lh_wm_parc.keep_by_name(names2keep=tmp_lh)
-            # Provisional codes: the final ones are set from the cortical codes
-            # by name once all the regions are in the image (fix_wm_codes)
-            lh_wm_parc.rearrange(offset=3000 + nrh_ctx + self.nrh_subc)
+            lh_wm_parc.rearrange(offset=3000 + nrh_wm)
 
         # Adding the right cortical parcellation to the final image
         rh_ctx_parc.rearrange()
@@ -1837,12 +1842,6 @@ class ParcellationBuilder:
             chim_parc.add_parcellation(lh_wm_parc, append=False)
             del lh_wm_parc
 
-        # The code of wm-<hemi>-X is the code of ctx-<hemi>-X + 3000. The codes are
-        # taken from the regions in the image, because the provisional codes rely
-        # on region counts that differ from the image when regions are missing.
-        if tmp_rh or tmp_lh:
-            fix_wm_codes(chim_parc, offset=3000)
-
         # Adding the extra regions
         if self.extra_parc is not None:
             # Detecting if there is region overlap and removing it
@@ -1854,11 +1853,37 @@ class ParcellationBuilder:
             chim_parc.add_parcellation(tmp_extra, append=False)
             del tmp_extra
 
+        # Fixed codes and full color table, the same for every subject
+        ctx = {
+            hemi: cortical_regions(
+                os.path.join(
+                    sub2proc.subjs_dir,
+                    sub2proc.subj_id,
+                    "label",
+                    f"{hemi}.{at_name}.annot",
+                ),
+                hemi,
+            )
+            for hemi in ("lh", "rh")
+        }
+        ref = build_reference_table(
+            supra_sides(self.parc_dict, self.supra_dict),
+            ctx=ctx,
+            gyral_wm=self.growwm[ngrow] != "0" and not bool_mixwm,
+            extra_sides=(
+                sides_from_table(read_extra_regions())
+                if self.extra_parc is not None
+                else None
+            ),
+        )
+        apply_reference_table(chim_parc, ref)
+
         # Saving the FINAL parcellation, only if it is consistent with its table
         validate_parcellation(
             chim_parc, offset=3000, label=os.path.basename(chim_parc_file)
         )
-        chim_parc.save_parcellation(
+        save_parcellation(
+            chim_parc,
             out_file=chim_parc_file,
             affine=affine,
             headerlines=lut_header,
@@ -1921,11 +1946,18 @@ class ParcellationBuilder:
                 self.mid_parc.rearrange()
                 chim_parc.add_parcellation(self.mid_parc, append=True)
 
+            # Fixed codes and full color table, the same for every subject
+            apply_reference_table(
+                chim_parc,
+                build_reference_table(supra_sides(self.parc_dict, self.supra_dict)),
+            )
+
             # Saving the FINAL parcellation, only if it is consistent with its table
             validate_parcellation(
                 chim_parc, offset=3000, label=os.path.basename(chim_parc_file)
             )
-            chim_parc.save_parcellation(
+            save_parcellation(
+                chim_parc,
                 out_file=chim_parc_file,
                 affine=affine,
                 headerlines=lut_header,
