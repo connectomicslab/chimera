@@ -181,6 +181,9 @@ class Chimera:
         self.seg = seg
         self.pipe_dict = pipe_dict
 
+        # Table of regions, filled by create_table
+        self.regtable: dict = {}
+
     def prepare_templates(self, fssubj_dir: str = None):
         """Prepare the templates for the Chimera parcellation.
 

@@ -275,12 +275,10 @@ def build_reference_table(
             rows.append((start, name, color, opacity))
         return start
 
-    def ctx_rows(hemi):
-        return [(n, c, 1.0) for n, c in zip(ctx[hemi]["name"], ctx[hemi]["color"])]
-
     for hemi in HEMI_ORDER:
         if ctx is not None:
-            code = add(ctx_rows(hemi), code)
+            names, colors = ctx[hemi]["name"], ctx[hemi]["color"]
+            code = add([(n, c, 1.0) for n, c in zip(names, colors)], code)
         for sides in supra_sides:
             code = add(_side_rows(sides.get(hemi)), code)
     for sides in supra_sides:

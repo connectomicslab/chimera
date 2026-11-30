@@ -155,11 +155,13 @@ def test_save_writes_regions_without_voxels(tmp_path):
     assert tsv["name"].tolist() == list(EXPECTED_SORTED)
     lut = (tmp_path / "sub-01_atlas-chimera_dseg.lut").read_text()
     assert "ctx-lh-a" in lut and "# test" in lut
-    saved = np.asarray(nib.load(out).dataobj)
+    img = nib.load(out)
+    assert isinstance(img, nib.Nifti1Image)
+    saved = np.asarray(img.dataobj)
     assert set(np.unique(saved)) == {0, EXPECTED["ctx-rh-b"]}
 
 
-EXPECTED_SORTED = sorted(EXPECTED, key=EXPECTED.get)
+EXPECTED_SORTED = sorted(EXPECTED, key=lambda name: EXPECTED[name])
 
 
 def test_cortical_regions_from_annotation(tmp_path):
@@ -228,6 +230,7 @@ def test_ventral_dc_follows_the_hypothalamus():
     blocks, extra = assembly_blocks(parc, SUPRA_DICT, ORDER, _aux_df())
     assert _names(blocks) == ["subc-lh-x", "hypo-lh-a", "vdc-lh-ventraldc", "cer-lh-a"]
     # Ventricles and the corpus callosum (tagged WhiteMatter) stay in the 5000s
+    assert extra is not None
     assert extra["mid"]["name"] == ["vent-mid-3", "wm-mid-cc"]
     assert "lh" not in extra and "rh" not in extra
 

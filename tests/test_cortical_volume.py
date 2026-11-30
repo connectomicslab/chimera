@@ -8,7 +8,7 @@ from chimera.parcellation_builder import cortical_volume_problems
 from chimera.reference_table import write_color_table
 
 CTX = {"lh": {"name": ["ctx-lh-a", "ctx-lh-b"]}, "rh": {"name": ["ctx-rh-a"]}}
-TABLE = {
+TABLE: dict[str, list] = {
     "index": [2, 1001, 1002, 2001],
     "name": ["Left-Cerebral-White-Matter", "ctx-lh-a", "ctx-lh-b", "ctx-rh-a"],
     "color": ["#ffffff", "#100000", "#200000", "#300000"],
