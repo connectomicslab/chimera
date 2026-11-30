@@ -1,26 +1,31 @@
 #!/usr/bin/env python3
 """Region-table construction and export for the Chimera parcellation.
 
-This module decomposes the original ``Chimera.create_table``,
-``Chimera.export_table`` and ``Chimera.build_lut_header`` methods into named
-functions.  Behaviour is preserved exactly; ``pipe_dict`` is threaded explicitly
-instead of being read from a module-level global.
+The tables are the reference color tables that the parcellation builder gives
+every subject (:func:`chimera.reference_table.build_reference_table`), built
+here from the template files of the cortical atlas, so they need no subject.
 """
 
 import json
 import os
+import re
 from glob import glob
 from os import PathLike
 from pathlib import Path
 
-import clabtoolkit.freesurfertools as cltfree
 import clabtoolkit.misctools as cltmisc
-import clabtoolkit.parcellationtools as cltparc
-import numpy as np
 import pandas as pd
 from templateflow import api as tflow
 
 from .config_manager import _pipeline_info, _set_templateflow_home
+from .parcellation import read_extra_regions
+from .reference_table import (
+    CTX_REG2REM,
+    assembly_blocks,
+    build_reference_table,
+    cortical_regions,
+    write_color_table,
+)
 
 
 def build_region_table(
@@ -28,11 +33,16 @@ def build_region_table(
     wm_index_offset: int = 3000,
     reg2rem: list | str | None = None,
     pipe_dict: dict = None,
+    gyral_wm: bool | None = None,
 ):
     """Create the table of regions produced by the Chimera parcellation.
 
-    The resulting tables are stored on ``chim.regtable`` exactly as the original
-    ``Chimera.create_table`` method did.
+    The tables are the ones the parcellation builder writes for every subject:
+    every region of the chosen methods, with fixed codes. They are stored on
+    ``chim.regtable`` as ``{"parc_id": [...], "desc": [...], "table": [...]}``,
+    with one entry per cortical parcellation file (scale or segmentation), or
+    a single entry when the parcellation has no cortex. Each table is a
+    DataFrame with the columns index, name, color and opacity.
 
     Parameters
     ----------
@@ -40,155 +50,102 @@ def build_region_table(
         The Chimera object.
 
     wm_index_offset : int
-        Index offset for the white matter parcellation (default = 3000).
+        Code of the brain white matter, and difference between the codes of
+        ``wm-<hemi>-X`` and ``ctx-<hemi>-X`` (default = 3000).
 
-    reg2rem : list
-        List of regions to remove from the parcellation.
+    reg2rem : list or str, optional
+        Cortical regions to leave out: a region is left out when its name
+        contains one of these strings, ignoring case. Default is
+        ["unknown", "medialwall", "corpuscallosum"], the regions the builder
+        removes.
 
     pipe_dict : dict
         Pipeline configuration dictionary.  If ``None`` it is resolved with
         :func:`_pipeline_info`.
-    """
 
-    # Use a fresh list rather than a mutable default argument
+    gyral_wm : bool, optional
+        Include the white matter grown from the cortex (``wm-<hemi>-X``). The
+        builder adds it when the parcellation is computed with ``growwm``
+        other than 0 and without mixing it into the cortex. Default is True
+        when the parcellation code selects a GyralWM method.
+    """
     if reg2rem is None:
-        reg2rem = ["unknown", "medialwall", "corpuscallosum"]
+        reg2rem = list(CTX_REG2REM)
+    elif isinstance(reg2rem, str):
+        reg2rem = [reg2rem]
 
     if pipe_dict is None:
         pipe_dict = _pipeline_info()
 
-    # Detecting the base directory
-    cwd = os.path.dirname(os.path.abspath(__file__))
-    chim_dir = os.path.dirname(cwd)
+    if gyral_wm is None:
+        gyral_wm = "GyralWM" in chim.parc_dict
 
-    # Reading the names of the supra-regions
-    supra_names = list(chim.parc_dict.keys())
+    # Regions of the non-cortical supra-regions, with the ventral DC after the
+    # hypothalamus, and the auxiliary regions that take the codes from 5001
+    sides, extra_sides = assembly_blocks(
+        chim.parc_dict, chim.supra_dict, chim.supra_order, read_extra_regions()
+    )
 
-    lh_noctx_codes = []
-    rh_noctx_codes = []
-    lh_noctx_names = []
-    rh_noctx_names = []
-    lh_noctx_colors = []
-    rh_noctx_colors = []
-    bs_noctx_codes = []
-    bs_noctx_names = []
-    bs_noctx_colors = []
+    # Descriptions of the supra-regions, used as header of the LUT files
+    supra_desc = [chim.parc_dict[s]["description"] for s in chim.parc_dict]
+    parc_id = "atlas-chimera" + chim.parc_code
+    code_line = "# Parcellation code: " + chim.parc_code
 
-    ctx_parc_lh = []
-    ctx_parc_rh = []
+    parc_id_list, desc_list, tab_list = [], [], []
 
-    desc_noctx = []
-    for supra in supra_names:
+    if "Cortical" not in chim.parc_dict:
+        ref = build_reference_table(sides, wm_offset=wm_index_offset)
+        parc_id_list.append(parc_id)
+        desc_list.append([code_line] + supra_desc)
+        tab_list.append(pd.DataFrame(ref))
 
-        # Getting the information of the common atributes
-        atlas_code = chim.parc_dict[supra]["code"]
-        atlas_str = chim.parc_dict[supra]["atlas"]
-        atlas_desc = chim.parc_dict[supra]["description"]
-        atlas_cita = chim.parc_dict[supra]["citation"]
-        atlas_src = chim.parc_dict[supra]["source"]
-        atlas_ref = chim.parc_dict[supra]["reference"]
-
-        if supra == "Cortical":
-            ctx_parc_lh, ctx_parc_rh = _load_cortical_table_files(
-                chim, supra, atlas_src, atlas_str, atlas_ref, chim_dir, pipe_dict
-            )
-
-        else:
-
-            desc_noctx.append(atlas_desc)
-            atlas_type = chim.parc_dict[supra]["type"]
-            # Selecting the source and downloading the parcellation
-            if atlas_src == "templateflow":
-
-                # Reference space
-                tflow_home = _set_templateflow_home(
-                    pipe_dict["packages"]["templateflow"]["home_dir"]
-                )
-                ref_img = tflow.get(
-                    atlas_ref,
-                    desc=None,
-                    resolution=1,
-                    suffix="T1w",
-                    extension="nii.gz",
-                )
-
-                # Getting the thalamic nuclei spams
-                parc_img = tflow.get(
-                    atlas_ref,
-                    desc=None,
-                    resolution=1,
-                    atlas=atlas_str,
-                    suffix=atlas_type,
-                    extension="nii.gz",
-                )
-
-            if supra in chim.supra_dict.keys():
-                meth_dict = chim.parc_dict[supra]
-                st_dict = chim.supra_dict[supra][supra][meth_dict["code"]]
-                if len(st_dict) == 1:
-                    bs_noctx_codes = bs_noctx_codes + st_dict["mid"]["index"]
-                    bs_noctx_names = bs_noctx_names + st_dict["mid"]["name"]
-                    bs_noctx_colors = bs_noctx_colors + st_dict["mid"]["color"]
-
-                elif len(st_dict) == 2:
-                    lh_noctx_codes = lh_noctx_codes + st_dict["lh"]["index"]
-                    rh_noctx_codes = rh_noctx_codes + st_dict["rh"]["index"]
-
-                    lh_noctx_names = lh_noctx_names + st_dict["lh"]["name"]
-                    rh_noctx_names = rh_noctx_names + st_dict["rh"]["name"]
-
-                    lh_noctx_colors = lh_noctx_colors + st_dict["lh"]["color"]
-                    rh_noctx_colors = rh_noctx_colors + st_dict["rh"]["color"]
-
-    # Removing the regions listed in reg2rem from the non-cortical structures
-    _remove_regions_inplace(rh_noctx_names, rh_noctx_codes, rh_noctx_colors, reg2rem)
-    _remove_regions_inplace(lh_noctx_names, lh_noctx_codes, lh_noctx_colors, reg2rem)
-    _remove_regions_inplace(bs_noctx_names, bs_noctx_codes, bs_noctx_colors, reg2rem)
-
-    # Creating the list of dataframes for the different parcellations
-    if len(ctx_parc_lh) == 0:
-        parc_id_list, desc_list, tab_list = _build_tables_without_cortex(
-            chim,
-            rh_noctx_names,
-            lh_noctx_names,
-            bs_noctx_names,
-            rh_noctx_colors,
-            lh_noctx_colors,
-            bs_noctx_colors,
-            desc_noctx,
-        )
     else:
-        parc_id_list, desc_list, tab_list = _build_tables_with_cortex(
+        # The package directory, which holds data/annot_atlases and data/gcs_atlases
+        chim_dir = os.path.dirname(os.path.abspath(__file__))
+
+        ctx_dict = chim.parc_dict["Cortical"]
+        ctx_parc_lh, ctx_parc_rh = _load_cortical_table_files(
             chim,
-            ctx_parc_lh,
-            ctx_parc_rh,
-            reg2rem,
-            wm_index_offset,
-            desc_noctx,
-            lh_noctx_names,
-            rh_noctx_names,
-            bs_noctx_names,
-            lh_noctx_colors,
-            rh_noctx_colors,
-            bs_noctx_colors,
+            "Cortical",
+            ctx_dict["source"],
+            ctx_dict["atlas"],
+            ctx_dict["reference"],
+            chim_dir,
+            pipe_dict,
         )
+
+        for lh_file, rh_file in zip(ctx_parc_lh, ctx_parc_rh, strict=True):
+            # Scale and segmentation of the cortical parcellation file
+            entities = dict(
+                e.split("-", 1)
+                for e in os.path.basename(lh_file).split("_")[:-1]
+                if "-" in e
+            )
+            file_id, file_line = parc_id, code_line
+            if "scale" in entities:
+                file_id += "_scale-" + entities["scale"]
+                file_line += ". Scale: " + entities["scale"]
+            if "seg" in entities:
+                file_id += "_seg-" + entities["seg"]
+                file_line += ". Segmentation: " + entities["seg"]
+
+            ctx = {
+                "lh": cortical_regions(lh_file, "lh", reg2rem),
+                "rh": cortical_regions(rh_file, "rh", reg2rem),
+            }
+            ref = build_reference_table(
+                sides,
+                ctx=ctx,
+                gyral_wm=gyral_wm,
+                extra_sides=extra_sides,
+                wm_offset=wm_index_offset,
+            )
+            parc_id_list.append(file_id)
+            desc_list.append([file_line] + supra_desc)
+            tab_list.append(pd.DataFrame(ref))
 
     # Add the tab_list as an attribute of the class
     chim.regtable = {"parc_id": parc_id_list, "desc": desc_list, "table": tab_list}
-
-
-def _remove_regions_inplace(names, codes, colors, reg2rem):
-    """Remove, in place, the regions whose names match ``reg2rem``.
-
-    Pop in descending order so earlier deletions do not shift the remaining
-    indexes.
-    """
-    if names:
-        indexes = cltmisc.get_indexes_by_substring(names, reg2rem).tolist()
-        for i in sorted(indexes, reverse=True):
-            names.pop(i)
-            codes.pop(i)
-            colors.pop(i)
 
 
 def _load_cortical_table_files(
@@ -269,191 +226,20 @@ def _load_cortical_table_files(
             ctx_parc_rh, or_filter=atlas_names, bool_case=False
         )
 
-    return ctx_parc_lh, ctx_parc_rh
+    # Sorted, so the files of both hemispheres pair up and the order is stable
+    return sorted(ctx_parc_lh, key=_natural_key), sorted(ctx_parc_rh, key=_natural_key)
 
 
-def _build_tables_without_cortex(
-    chim,
-    rh_noctx_names,
-    lh_noctx_names,
-    bs_noctx_names,
-    rh_noctx_colors,
-    lh_noctx_colors,
-    bs_noctx_colors,
-    desc_noctx,
-):
-    """Build the region table when no cortical parcellation is available."""
-
-    tab_list = []
-    desc_list = []
-    parc_id = "atlas-chimera" + chim.parc_code
-    parc_id_list = []
-
-    all_names = rh_noctx_names + lh_noctx_names + bs_noctx_names
-    all_colors = rh_noctx_colors + lh_noctx_colors + bs_noctx_colors
-    index = np.arange(1, len(all_names) + 1).tolist()
-    tab_df = pd.DataFrame({"index": index, "name": all_names, "color": all_colors})
-    tab_list.append(tab_df)
-
-    gen_desc = ["# Parcellation code: " + chim.parc_code]
-    gen_desc.append(desc_noctx)
-
-    parc_id_list.append(parc_id)
-
-    return parc_id_list, desc_list, tab_list
-
-
-def _build_tables_with_cortex(
-    chim,
-    ctx_parc_lh,
-    ctx_parc_rh,
-    reg2rem,
-    wm_index_offset,
-    desc_noctx,
-    lh_noctx_names,
-    rh_noctx_names,
-    bs_noctx_names,
-    lh_noctx_colors,
-    rh_noctx_colors,
-    bs_noctx_colors,
-):
-    """Build the region table when a cortical parcellation is available."""
-
-    tab_list = []
-    desc_list = []
-    parc_id = "atlas-chimera" + chim.parc_code
-    parc_id_list = []
-
-    for i, parc_file in enumerate(ctx_parc_lh):
-
-        gen_desc = ["# Parcellation code: " + chim.parc_code]
-
-        tmp_name = os.path.basename(ctx_parc_lh[i])
-        tmp_ent = tmp_name.split("_")[:-1]
-
-        # Get the element that contains the string 'scale' and extract it
-        scale_ent = [s for s in tmp_ent if "scale" in s]
-        if scale_ent:
-            scale_ent = scale_ent[0]
-            scale_ent = scale_ent.split("-")[1]
-            parc_id = parc_id + "_scale-" + scale_ent
-
-            # Add a the segmentation to to the string of the general description list
-            gen_desc[0] = gen_desc[0] + ". Scale: " + scale_ent
-
-        # Get the element that contains the string 'seg' and extract it
-        seg_ent = [s for s in tmp_ent if "seg" in s]
-
-        if seg_ent:
-            seg_ent = seg_ent[0]
-            seg_ent = seg_ent.split("-")[1]
-            parc_id = parc_id + "_seg-" + seg_ent
-
-            # Add a the segmentation to to the string of the general description list
-            gen_desc[0] = gen_desc[0] + ". Segmentation: " + seg_ent
-
-        gen_desc.append(chim.parc_dict["Cortical"]["description"])
-        gen_desc = gen_desc + desc_noctx
-
-        # Reading the cortical parcellations
-        lh_obj = cltfree.AnnotParcellation(parc_file=ctx_parc_lh[i])
-        rh_obj = cltfree.AnnotParcellation(parc_file=ctx_parc_rh[i])
-
-        df_lh, out_tsv = lh_obj.export_to_tsv(prefix2add="ctx-lh-")
-        df_rh, out_tsv = rh_obj.export_to_tsv(prefix2add="ctx-rh-")
-
-        # Convert the column name of the dataframe to a list
-        lh_ctx_name = df_lh["name"].tolist()
-        rh_ctx_name = df_rh["name"].tolist()
-
-        # Convert the column color of the dataframe to a list
-        lh_ctx_color = df_lh["color"].tolist()
-        rh_ctx_color = df_rh["color"].tolist()
-
-        ## Removing elements from the table according to their name for both.
-        ## Pop in descending order so earlier deletions do not shift indexes.
-        indexes = cltmisc.get_indexes_by_substring(lh_ctx_name, reg2rem).tolist()
-        for i in sorted(indexes, reverse=True):
-            lh_ctx_name.pop(i)
-            lh_ctx_color.pop(i)
-
-        indexes = cltmisc.get_indexes_by_substring(rh_ctx_name, reg2rem).tolist()
-        for i in sorted(indexes, reverse=True):
-            rh_ctx_name.pop(i)
-            rh_ctx_color.pop(i)
-
-        # Concatenating the lists
-        if "GyralWM" in chim.parc_dict.keys():
-            gen_desc.append(chim.parc_dict["GyralWM"]["description"])
-
-            wm_rh_name = cltmisc.correct_names(
-                rh_ctx_name, replace=["ctx-rh-", "wm-rh-"]
-            )
-            wm_lh_name = cltmisc.correct_names(
-                lh_ctx_name, replace=["ctx-lh-", "wm-lh-"]
-            )
-            # The codes of the white matter regions are set below from the codes
-            # of their cortical regions (wm-<hemi>-X = ctx-<hemi>-X + offset)
-            wm_rh_indexes = []
-            wm_lh_indexes = []
-
-            wm_rh_color = rh_ctx_color
-            wm_lh_color = lh_ctx_color
-
-        else:
-            wm_lh_indexes = []
-            wm_rh_indexes = []
-            wm_lh_name = []
-            wm_rh_name = []
-            wm_lh_color = []
-            wm_rh_color = []
-
-        # Right hemisphere
-        rh_all_names = rh_ctx_name + rh_noctx_names
-        rh_all_indexes = np.arange(1, len(rh_all_names) + 1).tolist()
-
-        # Left hemisphere
-        lh_all_names = (
-            lh_ctx_name + lh_noctx_names + bs_noctx_names + wm_rh_name + wm_lh_name
-        )
-        lh_all_indexes = np.arange(
-            1, len(lh_ctx_name + lh_noctx_names + bs_noctx_names) + 1
-        ) + np.max(rh_all_indexes)
-        lh_all_indexes = lh_all_indexes.tolist()
-
-        # wm-<hemi>-X takes the code of ctx-<hemi>-X + offset. The cortical regions
-        # come first in each hemisphere, so their codes are the first ones.
-        if wm_rh_name or wm_lh_name:
-            wm_rh_indexes = [
-                c + wm_index_offset for c in rh_all_indexes[: len(rh_ctx_name)]
-            ]
-            wm_lh_indexes = [
-                c + wm_index_offset for c in lh_all_indexes[: len(lh_ctx_name)]
-            ]
-
-        rh_all_colors = rh_ctx_color + rh_noctx_colors
-        lh_all_colors = (
-            lh_ctx_color + lh_noctx_colors + bs_noctx_colors + wm_rh_color + wm_lh_color
-        )
-
-        # Concatenating the hemispheres
-        all_names = rh_all_names + lh_all_names
-        all_colors = rh_all_colors + lh_all_colors
-        all_indexes = rh_all_indexes + lh_all_indexes + wm_rh_indexes + wm_lh_indexes
-
-        # Generating a dataframe
-        tab_df = pd.DataFrame(
-            {"index": all_indexes, "name": all_names, "color": all_colors}
-        )
-        tab_list.append(tab_df)
-        desc_list.append(gen_desc)
-        parc_id_list.append(parc_id)
-
-    return parc_id_list, desc_list, tab_list
+def _natural_key(path: str) -> list:
+    """Sort key that orders the numbers in a name by value (scale-100 < scale-1000)."""
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", path)]
 
 
 def export_table(chim, out_basename: str = None, format: list | str = "tsv"):
     """Export the table of regions to a TSV or a LUT file.
+
+    One file per table and format is written, named
+    ``<out_basename>_<parc_id>.<format>``.
 
     Parameters
     ----------
@@ -471,69 +257,27 @@ def export_table(chim, out_basename: str = None, format: list | str = "tsv"):
         # Exit if the output basename is not provided
         raise ValueError("Please provide an output basename for the TSV or LUT file.")
 
-    out_name = os.path.basename(out_basename)
+    formats = [format] if isinstance(format, str) else list(format)
+    formats = [f for f in formats if f in ("tsv", "lut")]
 
-    out_dir = os.path.dirname(out_basename)
-    out_dir = Path(out_dir)
+    out_name = os.path.basename(out_basename)
+    out_dir = Path(os.path.dirname(out_basename))
 
     # Create the output directory if it does not exist
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    parc_ids = chim.regtable["parc_id"]
-    parc_desc = chim.regtable["desc"]
-    parc_tables = chim.regtable["table"]
-
-    # Export the table to a TSV file
-    for i, tab_df in enumerate(parc_tables):
-
-        if isinstance(format, list):
-            if "tsv" in format:
-                out_file_tsv = os.path.join(
-                    str(out_dir), out_name + "_" + parc_ids[i] + ".tsv"
-                )
-                cltparc.Parcellation.write_tsvtable(
-                    tsv_df=tab_df, out_file=out_file_tsv, overwrite=True
-                )
-
-            if "lut" in format:
-                out_file_lut = os.path.join(
-                    str(out_dir), out_name + "_" + parc_ids[i] + ".lut"
-                )
-                codes = tab_df["index"].tolist()
-                names = tab_df["name"].tolist()
-                colors = tab_df["color"].tolist()
-                cltparc.Parcellation.write_luttable(
-                    codes=codes,
-                    names=names,
-                    colors=colors,
-                    out_file=out_file_lut,
-                    headerlines=parc_desc,
-                    overwrite=True,
-                )
-        else:
-            if format == "tsv":
-                out_file_tsv = os.path.join(
-                    str(out_dir), out_name + "_" + parc_ids[i] + ".tsv"
-                )
-                cltparc.Parcellation.write_tsvtable(
-                    tsv_df=tab_df, out_file=out_file_tsv, overwrite=True
-                )
-
-            if format == "lut":
-                out_file_lut = os.path.join(
-                    str(out_dir), out_name + "_" + parc_ids[i] + ".lut"
-                )
-                codes = tab_df["index"].tolist()
-                names = tab_df["name"].tolist()
-                colors = tab_df["color"].tolist()
-                cltparc.Parcellation.write_luttable(
-                    codes=codes,
-                    names=names,
-                    colors=colors,
-                    out_file=out_file_lut,
-                    headerlines=parc_desc,
-                    overwrite=True,
-                )
+    for parc_id, desc, tab_df in zip(
+        chim.regtable["parc_id"],
+        chim.regtable["desc"],
+        chim.regtable["table"],
+        strict=True,
+    ):
+        write_color_table(
+            tab_df.to_dict(orient="list"),
+            os.path.join(str(out_dir), out_name + "_" + parc_id),
+            lut_type=formats,
+            headerlines=desc,
+        )
 
 
 def build_lut_header(chim):

@@ -5,6 +5,50 @@ History
 Unreleased
 ----------
 
+* The codes of a Chimera parcellation are now the same for every subject.
+  They used to be renumbered over the regions each subject had, so a region
+  without voxels (for example ``ctx-lh-H`` of HCP-MMP1, which lies on the
+  medial wall where FreeSurfer's ribbon has no cortex, or a thalamic nucleus
+  not found by FreeSurfer) shifted the codes of every region after it, and
+  the same code named different regions in different subjects.  The new
+  ``reference_table`` module builds one fixed table per parcellation code and
+  cortical atlas from the supra-region TSV files, the color table of the
+  cortical annotation and ``AuxiliaryLUTTable.tsv``.  The final regions are
+  relabeled to it by name, and the color table of every subject lists all its
+  regions, including those without voxels.  The codes follow the previous
+  order (right cortex, right supra-regions, left cortex, left supra-regions,
+  regions without hemisphere; ``wm-brain-whitematter`` = 3000;
+  ``wm-<hemi>-X`` = ``ctx-<hemi>-X`` + 3000; auxiliary regions from 5001).
+* The ventral DC (``vdc-<hemi>-ventraldc``) moved from the auxiliary regions
+  (5000s) to the gray matter codes, right after the hypothalamus, which is
+  carved out of it.  It keeps that place when the code does not select a
+  hypothalamus method, so its code never depends on it.  It is now also part
+  of the parcellations without cortex, which had no auxiliary regions.  Only
+  the ventricles and the corpus callosum remain from 5001.  The regions after
+  the ventral DC (cerebellum, left cortex, ...) move up by one or two codes
+  compared with earlier versions.
+* The cortical volume made by ``surf2vol`` is reused only when the volume,
+  its ``.lut`` and its ``.tsv`` exist and both tables name every cortical
+  region of the annotation.  Otherwise the three files are removed and the
+  volume is made again (``surf2vol`` with ``overwrite=True``).  A failed or
+  interrupted run could leave a volume without its tables, or with a
+  placeholder table.  This also fixes the first ``--mergectx`` run of every
+  subject, which failed with ``Output file already exists ... .lut``: in
+  clabtoolkit's ``surf2vol`` the mixed white matter step writes a placeholder
+  ``.lut`` (``auto-roi-*`` names) that the color table export then refused to
+  replace, and the next run reused that volume.
+* ``Chimera.create_table`` / ``export_table`` (``region_table.py``) now build
+  their tables with the same ``build_reference_table``, from the template
+  files of the cortical atlas, so the exported table is the one every subject
+  gets (now with the opacity column, ``wm-brain-whitematter`` and the
+  auxiliary regions).  ``create_table`` takes a new ``gyral_wm`` option
+  (default: on when the code selects a GyralWM method).  Fixed along the way:
+  ``create_table`` failed with ``AttributeError`` (``.tolist()`` on a list);
+  local atlases were looked for outside the package directory, so they were
+  never found; ``export_table`` called ``Parcellation.write_luttable`` and
+  ``write_tsvtable``, which clabtoolkit no longer has; every LUT got the
+  descriptions of all the tables; and the ``parc_id`` of the scales after
+  the first accumulated the previous scales.
 * Fixed the white matter refill of the hypothalamus, which relabeled the
   left cerebral white matter.  The voxels of an aseg structure that its
   subdivision leaves unlabeled (thalamus, hippocampus ...) are given to the
@@ -25,17 +69,17 @@ Unreleased
   comes from the labels in the image.  When the table listed regions that
   had no voxels in the image, the left white matter codes were shifted (by
   14 in a cohort that had to be corrected by hand).  The codes of
-  ``wm-lh-X`` and ``wm-rh-X`` are now set from the codes of their cortical
-  regions by name once all the regions are in the image, and the region
-  table (``region_table.py``) derives them the same way instead of counting.
+  ``wm-lh-X`` and ``wm-rh-X`` now come from the reference table (see above),
+  and the region table (``region_table.py``) derives them from the cortical
+  codes instead of counting.
 * Every parcellation is now checked before it is saved: the color table lists
   have the same length, no name or code is repeated, every code of the image
   is in the color table, and every ``wm-<hemi>-X`` region has a
   ``ctx-<hemi>-X`` region and its code plus 3000.  An inconsistent
   parcellation raises a ``ValueError`` listing the problems and is not
-  written.  The checks and the correction are in the new ``validation``
-  module (``check_parcellation``, ``validate_parcellation``,
-  ``fix_wm_codes``), with the first tests of the package.
+  written.  The checks are in the new ``validation`` module
+  (``check_parcellation``, ``validate_parcellation``), with the first tests
+  of the package.
 
 0.4.1 (2026-08-11)
 ------------------

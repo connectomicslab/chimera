@@ -37,10 +37,72 @@ import numpy as np
 from clabtoolkit.colorstools import ColorTableLoader
 
 from .config_manager import _pipeline_info
-from .parcellation import _mix_side_prop, create_extra_regions_parc
+from .parcellation import (
+    _mix_side_prop,
+    create_extra_regions_parc,
+    read_extra_regions,
+)
 from .processing import launch_fsl_first, run_command
+from .reference_table import (
+    apply_reference_table,
+    assembly_blocks,
+    build_reference_table,
+    cortical_regions,
+    noncortical_supras,
+    save_parcellation,
+)
 from .region_table import build_lut_header
-from .validation import fix_wm_codes, validate_parcellation
+from .validation import validate_parcellation
+
+
+def _color_table_files(vol_file: str) -> tuple[str, str]:
+    """The .lut and .tsv color tables written next to a volume."""
+    base = os.path.join(
+        os.path.dirname(vol_file), cltmisc.get_real_basename(os.path.basename(vol_file))
+    )
+    return base + ".lut", base + ".tsv"
+
+
+def cortical_volume_problems(vol_file: str, ctx: dict) -> list[str]:
+    """
+    Why a cortical volume made by ``surf2vol`` cannot be reused.
+
+    Parameters
+    ----------
+    vol_file : str
+        Volume of the cortical parcellation.
+
+    ctx : dict
+        Cortical regions of the annotation,
+        ``{"lh": {"name": [...]}, "rh": {"name": [...]}}``.
+
+    Returns
+    -------
+    list of str
+        Empty when the volume and both color tables (.lut and .tsv) exist and
+        every table names all the cortical regions; otherwise what is wrong.
+    """
+    if not os.path.isfile(vol_file):
+        return ["the volume does not exist"]
+
+    expected = {n for hemi in ("lh", "rh") for n in ctx[hemi]["name"]}
+    problems = []
+    for table in _color_table_files(vol_file):
+        if not os.path.isfile(table):
+            problems.append(f"{os.path.basename(table)} does not exist")
+            continue
+        try:
+            names = set(ColorTableLoader(table).name)
+        except Exception as exc:  # noqa: BLE001 - any unreadable table is remade
+            problems.append(f"{os.path.basename(table)} cannot be read ({exc})")
+            continue
+        missing = sorted(expected - names)
+        if missing:
+            problems.append(
+                f"{os.path.basename(table)} lacks {len(missing)} cortical "
+                f"region(s), e.g. {missing[:3]}"
+            )
+    return problems
 
 
 class ParcellationBuilder:
@@ -461,19 +523,9 @@ class ParcellationBuilder:
         # Building the main header information for the LUT file
         self.glob_header_info = build_lut_header(self.chim)
 
-        # Processing that will be perfomed for multiple supra-regions
-        gm_sub_names = list(self.parc_dict.keys())
-
-        # Remove 'Cortical', 'GyralWM' and 'WhiteMatter' from the list
-        if "Cortical" in gm_sub_names:
-            gm_sub_names.remove("Cortical")
-
-        if "GyralWM" in gm_sub_names:
-            gm_sub_names.remove("GyralWM")
-
-        if "WhiteMatter" in self.supra_names:
-            gm_sub_names.remove("WhiteMatter")
-        self.gm_sub_names = gm_sub_names
+        # Supra-regions processed from their TSV regions (all but 'Cortical',
+        # 'GyralWM' and 'WhiteMatter'), in the order they are assembled
+        self.gm_sub_names = noncortical_supras(self.parc_dict)
 
         # Taking the image dimensions and the affine matrix in native space
         t1_image = nib.load(t1)
@@ -1750,6 +1802,20 @@ class ParcellationBuilder:
                             prev_tmp_parc.adjust_values()
                             break
 
+        # Cortical regions of the annotation, as they are named in the volume
+        ctx = {
+            hemi: cortical_regions(
+                os.path.join(
+                    sub2proc.subjs_dir,
+                    sub2proc.subj_id,
+                    "label",
+                    f"{hemi}.{at_name}.annot",
+                ),
+                hemi,
+            )
+            for hemi in ("lh", "rh")
+        }
+
         # Creating the joined parcellation
         ref_image = np.zeros_like(t1_image.get_fdata(), dtype=np.int32)
         chim_parc = cltparc.Parcellation(parc_file=ref_image, affine=affine)
@@ -1762,17 +1828,30 @@ class ParcellationBuilder:
 
         else:
 
-            sub2proc.surf2vol(
-                atlas=at_name,
-                out_vol=os.path.join(out_vol_dir, out_vol_name),
-                gm_grow=self.growwm[ngrow],
-                bool_mixwm=bool_mixwm,
-                overwrite=False,
-                bool_native=True,
-                color_table=["tsv", "lut"],
-                cont_tech=cont_tech_freesurfer,
-                cont_image=cont_image_freesurfer,
-            )
+            # A volume is reused only with both color tables, and only if they
+            # name the cortical regions: a failed or interrupted run can leave
+            # the volume without them, or with a placeholder table. Otherwise
+            # the volume and its tables are removed and made again.
+            out_vol = os.path.join(out_vol_dir, out_vol_name)
+            problems = cortical_volume_problems(out_vol, ctx)
+            if problems:
+                if os.path.isfile(out_vol):
+                    print(f"Making {out_vol} again: {'; '.join(problems)}")
+                for path in (out_vol, *_color_table_files(out_vol)):
+                    if os.path.isfile(path):
+                        os.remove(path)
+
+                sub2proc.surf2vol(
+                    atlas=at_name,
+                    out_vol=out_vol,
+                    gm_grow=self.growwm[ngrow],
+                    bool_mixwm=bool_mixwm,
+                    overwrite=True,
+                    bool_native=True,
+                    color_table=["tsv", "lut"],
+                    cont_tech=cont_tech_freesurfer,
+                    cont_image=cont_image_freesurfer,
+                )
 
             ctx_parc = cltparc.Parcellation(
                 parc_file=os.path.join(out_vol_dir, out_vol_name)
@@ -1802,25 +1881,27 @@ class ParcellationBuilder:
         rh_ctx_parc = copy.deepcopy(ctx_parc)
 
         lh_ctx_parc.keep_by_name(names2keep="ctx-lh-")
-        nlh_ctx = len(lh_ctx_parc.index)
         rh_ctx_parc.keep_by_name(names2keep="ctx-rh-")
-        nrh_ctx = len(rh_ctx_parc.index)
+
+        # The codes given while assembling are provisional: the final ones are
+        # set by name from the reference table once all the regions are in the
+        # image. They only need to be distinct.
 
         # White Matter for the Right Hemisphere
+        nrh_wm = 0
         tmp_rh = cltmisc.filter_by_substring(ctx_parc.name, "wm-rh-")
         if tmp_rh:
             rh_wm_parc = copy.deepcopy(ctx_parc)
             rh_wm_parc.keep_by_name(names2keep=tmp_rh)
             rh_wm_parc.rearrange(offset=3000)
+            nrh_wm = len(rh_wm_parc.index)
 
         # White Matter for the Left Hemisphere
         tmp_lh = cltmisc.filter_by_substring(ctx_parc.name, "wm-lh-")
         if tmp_lh:
             lh_wm_parc = copy.deepcopy(ctx_parc)
             lh_wm_parc.keep_by_name(names2keep=tmp_lh)
-            # Provisional codes: the final ones are set from the cortical codes
-            # by name once all the regions are in the image (fix_wm_codes)
-            lh_wm_parc.rearrange(offset=3000 + nrh_ctx + self.nrh_subc)
+            lh_wm_parc.rearrange(offset=3000 + nrh_wm)
 
         # Adding the right cortical parcellation to the final image
         rh_ctx_parc.rearrange()
@@ -1856,28 +1937,25 @@ class ParcellationBuilder:
             chim_parc.add_parcellation(lh_wm_parc, append=False)
             del lh_wm_parc
 
-        # The code of wm-<hemi>-X is the code of ctx-<hemi>-X + 3000. The codes are
-        # taken from the regions in the image, because the provisional codes rely
-        # on region counts that differ from the image when regions are missing.
-        if tmp_rh or tmp_lh:
-            fix_wm_codes(chim_parc, offset=3000)
-
         # Adding the extra regions
-        if self.extra_parc is not None:
-            # Detecting if there is region overlap and removing it
-            tmp_extra = copy.deepcopy(self.extra_parc)
-            mask = np.logical_and(tmp_extra.data != 0, chim_parc.data != 0)
-            indexes = np.where(mask)
-            tmp_extra.data[indexes] = 0
-            tmp_extra.adjust_values()
-            chim_parc.add_parcellation(tmp_extra, append=False)
-            del tmp_extra
+        self._add_extra_regions(chim_parc)
+
+        # Fixed codes and full color table, the same for every subject
+        blocks, extra_sides = self._reference_blocks()
+        ref = build_reference_table(
+            blocks,
+            ctx=ctx,
+            gyral_wm=self.growwm[ngrow] != "0" and not bool_mixwm,
+            extra_sides=extra_sides,
+        )
+        apply_reference_table(chim_parc, ref)
 
         # Saving the FINAL parcellation, only if it is consistent with its table
         validate_parcellation(
             chim_parc, offset=3000, label=os.path.basename(chim_parc_file)
         )
-        chim_parc.save_parcellation(
+        save_parcellation(
+            chim_parc,
             out_file=chim_parc_file,
             affine=affine,
             headerlines=lut_header,
@@ -1940,17 +2018,53 @@ class ParcellationBuilder:
                 self.mid_parc.rearrange()
                 chim_parc.add_parcellation(self.mid_parc, append=True)
 
+            # The auxiliary regions attached to a supra-region (the ventral DC)
+            # are gray matter, so they are part of this parcellation too. The
+            # others (ventricles, corpus callosum) only go with the cortex.
+            blocks, extra_sides = self._reference_blocks()
+            not_attached = {
+                n for side in (extra_sides or {}).values() for n in side["name"]
+            }
+            self._add_extra_regions(chim_parc, exclude=not_attached)
+
+            # Fixed codes and full color table, the same for every subject
+            apply_reference_table(chim_parc, build_reference_table(blocks))
+
             # Saving the FINAL parcellation, only if it is consistent with its table
             validate_parcellation(
                 chim_parc, offset=3000, label=os.path.basename(chim_parc_file)
             )
-            chim_parc.save_parcellation(
+            save_parcellation(
+                chim_parc,
                 out_file=chim_parc_file,
                 affine=affine,
                 headerlines=lut_header,
                 lut_type=["lut", "tsv"],
             )
             del chim_parc
+
+    def _reference_blocks(self):
+        """Region blocks and 5000s auxiliary regions of the reference table."""
+        return assembly_blocks(
+            self.parc_dict,
+            self.supra_dict,
+            self.chim.supra_order,
+            read_extra_regions(),
+        )
+
+    def _add_extra_regions(self, chim_parc, exclude=()):
+        """Add the auxiliary regions, except ``exclude``, where no region is yet."""
+        if self.extra_parc is None:
+            return
+        tmp_extra = copy.deepcopy(self.extra_parc)
+        drop = [c for n, c in zip(tmp_extra.name, tmp_extra.index) if n in exclude]
+        tmp_extra.data[np.isin(tmp_extra.data, drop)] = 0
+
+        # Detecting if there is region overlap and removing it
+        tmp_extra.data[(tmp_extra.data != 0) & (chim_parc.data != 0)] = 0
+        tmp_extra.adjust_values()
+        if tmp_extra.index:
+            chim_parc.add_parcellation(tmp_extra, append=False)
 
     # ------------------------------------------------------- step: cleanup
     def _cleanup(self):
