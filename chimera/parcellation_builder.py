@@ -1393,12 +1393,31 @@ class ParcellationBuilder:
                 codes2keep=self.supra_dict[supra][supra][atlas_code]["mid"]["index"]
             )
 
+    def _refills_white_matter(self, supra) -> bool:
+        """
+        Whether the voxels of its FreeSurfer structure that ``supra`` leaves become white matter.
+
+        The "F" rows of a supra-region list the aseg structures it subdivides
+        (thalamus, hippocampus ...), and the voxels of those structures that the
+        subdivision leaves unlabeled are given to the white matter. A
+        supra-region tagged in the auxiliary table (AuxiliaryLUTTable.tsv) is
+        different: what it leaves belongs to its auxiliary region. The
+        hypothalamus is carved out of the ventral DC, and the rest of the
+        ventral DC is the ventral DC region, not white matter. Its "F" rows are
+        also not aseg codes but the codes of its own FreeSurfer-based
+        parcellation (1 and 2), which in the aseg are the cerebral exterior and
+        the whole left cerebral white matter.
+        """
+        return "F" in self.supra_dict[supra][
+            supra
+        ] and supra not in self.supra_dict.get("AuxiliaryLUTTable", {})
+
     def _accumulate_supra(self, supra):
         """Fold the supra-region parcellations into the global buffers."""
         if self.lh_supra_parc is not None:
             self.lh_supra_parc.rearrange()
 
-            if "F" in self.supra_dict[supra][supra].keys():
+            if self._refills_white_matter(supra):
                 # Use the FreeSurfer parcellation to detect the voxels that are not
                 # in the lh_supra_parc
                 lh2refill_parc = copy.deepcopy(self.aseg_parc)
@@ -1421,7 +1440,7 @@ class ParcellationBuilder:
         if self.rh_supra_parc is not None:
             self.rh_supra_parc.rearrange()
 
-            if "F" in self.supra_dict[supra][supra].keys():
+            if self._refills_white_matter(supra):
                 # Use the FreeSurfer parcellation to detect the voxels that are not
                 # in the rh_supra_parc
                 rh2refill_parc = copy.deepcopy(self.aseg_parc)
