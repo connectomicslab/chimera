@@ -5,6 +5,19 @@ History
 Unreleased
 ----------
 
+* Fixed the white matter refill of the hypothalamus, which relabeled the
+  left cerebral white matter.  The voxels of an aseg structure that its
+  subdivision leaves unlabeled (thalamus, hippocampus ...) are given to the
+  white matter, and the aseg codes are taken from the "F" rows of the
+  supra-region.  The "F" rows of the hypothalamus are the codes of its own
+  FreeSurfer-based parcellation (1 and 2), not aseg codes, so the right
+  hemisphere refill took aseg label 2, the whole left cerebral white matter.
+  With ``--mergectx`` this replaced the white matter grown into the left
+  cortical regions with ``wm-brain-whitematter`` (66,464 voxels, a quarter of
+  the left cortical labels, on a test subject), whatever the hypothalamus
+  method.  The hypothalamus no longer refills the white matter: what it
+  leaves of the ventral DC belongs to the ventral DC region.  Supra-regions
+  tagged in ``AuxiliaryLUTTable.tsv`` are left out of the refill.
 * Fixed the codes of the cortical white matter regions, which could be wrong
   in the left hemisphere.  ``wm-lh-X`` must have the code of ``ctx-lh-X``
   plus 3000, but its code was computed from the number of regions in the
