@@ -27,6 +27,16 @@ Unreleased
   the ventricles and the corpus callosum remain from 5001.  The regions after
   the ventral DC (cerebellum, left cortex, ...) move up by one or two codes
   compared with earlier versions.
+* The cortical volume made by ``surf2vol`` is reused only when the volume,
+  its ``.lut`` and its ``.tsv`` exist and both tables name every cortical
+  region of the annotation.  Otherwise the three files are removed and the
+  volume is made again (``surf2vol`` with ``overwrite=True``).  A failed or
+  interrupted run could leave a volume without its tables, or with a
+  placeholder table.  This also fixes the first ``--mergectx`` run of every
+  subject, which failed with ``Output file already exists ... .lut``: in
+  clabtoolkit's ``surf2vol`` the mixed white matter step writes a placeholder
+  ``.lut`` (``auto-roi-*`` names) that the color table export then refused to
+  replace, and the next run reused that volume.
 * ``Chimera.create_table`` / ``export_table`` (``region_table.py``) now build
   their tables with the same ``build_reference_table``, from the template
   files of the cortical atlas, so the exported table is the one every subject

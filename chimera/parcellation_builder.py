@@ -55,6 +55,56 @@ from .region_table import build_lut_header
 from .validation import validate_parcellation
 
 
+def _color_table_files(vol_file: str) -> tuple[str, str]:
+    """The .lut and .tsv color tables written next to a volume."""
+    base = os.path.join(
+        os.path.dirname(vol_file), cltmisc.get_real_basename(os.path.basename(vol_file))
+    )
+    return base + ".lut", base + ".tsv"
+
+
+def cortical_volume_problems(vol_file: str, ctx: dict) -> list[str]:
+    """
+    Why a cortical volume made by ``surf2vol`` cannot be reused.
+
+    Parameters
+    ----------
+    vol_file : str
+        Volume of the cortical parcellation.
+
+    ctx : dict
+        Cortical regions of the annotation,
+        ``{"lh": {"name": [...]}, "rh": {"name": [...]}}``.
+
+    Returns
+    -------
+    list of str
+        Empty when the volume and both color tables (.lut and .tsv) exist and
+        every table names all the cortical regions; otherwise what is wrong.
+    """
+    if not os.path.isfile(vol_file):
+        return ["the volume does not exist"]
+
+    expected = {n for hemi in ("lh", "rh") for n in ctx[hemi]["name"]}
+    problems = []
+    for table in _color_table_files(vol_file):
+        if not os.path.isfile(table):
+            problems.append(f"{os.path.basename(table)} does not exist")
+            continue
+        try:
+            names = set(ColorTableLoader(table).name)
+        except Exception as exc:  # noqa: BLE001 - any unreadable table is remade
+            problems.append(f"{os.path.basename(table)} cannot be read ({exc})")
+            continue
+        missing = sorted(expected - names)
+        if missing:
+            problems.append(
+                f"{os.path.basename(table)} lacks {len(missing)} cortical "
+                f"region(s), e.g. {missing[:3]}"
+            )
+    return problems
+
+
 class ParcellationBuilder:
     """Build the Chimera parcellation for a single T1w image.
 
@@ -1733,6 +1783,20 @@ class ParcellationBuilder:
                             prev_tmp_parc.adjust_values()
                             break
 
+        # Cortical regions of the annotation, as they are named in the volume
+        ctx = {
+            hemi: cortical_regions(
+                os.path.join(
+                    sub2proc.subjs_dir,
+                    sub2proc.subj_id,
+                    "label",
+                    f"{hemi}.{at_name}.annot",
+                ),
+                hemi,
+            )
+            for hemi in ("lh", "rh")
+        }
+
         # Creating the joined parcellation
         ref_image = np.zeros_like(t1_image.get_fdata(), dtype=np.int32)
         chim_parc = cltparc.Parcellation(parc_file=ref_image, affine=affine)
@@ -1745,17 +1809,30 @@ class ParcellationBuilder:
 
         else:
 
-            sub2proc.surf2vol(
-                atlas=at_name,
-                out_vol=os.path.join(out_vol_dir, out_vol_name),
-                gm_grow=self.growwm[ngrow],
-                bool_mixwm=bool_mixwm,
-                overwrite=False,
-                bool_native=True,
-                color_table=["tsv", "lut"],
-                cont_tech=cont_tech_freesurfer,
-                cont_image=cont_image_freesurfer,
-            )
+            # A volume is reused only with both color tables, and only if they
+            # name the cortical regions: a failed or interrupted run can leave
+            # the volume without them, or with a placeholder table. Otherwise
+            # the volume and its tables are removed and made again.
+            out_vol = os.path.join(out_vol_dir, out_vol_name)
+            problems = cortical_volume_problems(out_vol, ctx)
+            if problems:
+                if os.path.isfile(out_vol):
+                    print(f"Making {out_vol} again: {'; '.join(problems)}")
+                for path in (out_vol, *_color_table_files(out_vol)):
+                    if os.path.isfile(path):
+                        os.remove(path)
+
+                sub2proc.surf2vol(
+                    atlas=at_name,
+                    out_vol=out_vol,
+                    gm_grow=self.growwm[ngrow],
+                    bool_mixwm=bool_mixwm,
+                    overwrite=True,
+                    bool_native=True,
+                    color_table=["tsv", "lut"],
+                    cont_tech=cont_tech_freesurfer,
+                    cont_image=cont_image_freesurfer,
+                )
 
             ctx_parc = cltparc.Parcellation(
                 parc_file=os.path.join(out_vol_dir, out_vol_name)
@@ -1845,18 +1922,6 @@ class ParcellationBuilder:
         self._add_extra_regions(chim_parc)
 
         # Fixed codes and full color table, the same for every subject
-        ctx = {
-            hemi: cortical_regions(
-                os.path.join(
-                    sub2proc.subjs_dir,
-                    sub2proc.subj_id,
-                    "label",
-                    f"{hemi}.{at_name}.annot",
-                ),
-                hemi,
-            )
-            for hemi in ("lh", "rh")
-        }
         blocks, extra_sides = self._reference_blocks()
         ref = build_reference_table(
             blocks,
