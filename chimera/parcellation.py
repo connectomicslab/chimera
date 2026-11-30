@@ -47,6 +47,25 @@ def _mix_side_prop(st_dict: dict, boolsort: bool = True):
     return all_index, all_name, all_color, all_opacity
 
 
+def read_extra_regions() -> pd.DataFrame:
+    """
+    Read the auxiliary regions (config/supraregions/Auxiliary*.tsv).
+
+    Returns
+    -------
+    pandas.DataFrame
+        The rows of all the auxiliary TSV files.
+    """
+    chim_dir = os.path.dirname(os.path.abspath(__file__))
+    extra_tsv = sorted(
+        glob(os.path.join(chim_dir, "config", "supraregions", "Auxiliary*.tsv"))
+    )
+    if not extra_tsv:
+        raise ValueError("Please, provide a valid auxiliary TSV file.")
+
+    return pd.concat([pd.read_csv(et, sep="\t") for et in extra_tsv], ignore_index=True)
+
+
 def create_extra_regions_parc(aparc: str, offset: int = 5000):
     """
     Create a parcellation object containing the extra regions. These parcellations
@@ -64,25 +83,7 @@ def create_extra_regions_parc(aparc: str, offset: int = 5000):
         Parcellation object containing the extra regions.
 
     """
-    chim_dir = os.path.dirname(os.path.abspath(__file__))
-
-    # Reading the auxiliary tsv file
-    extra_tsv = glob(os.path.join(chim_dir, "config", "supraregions", "Auxiliary*.tsv"))
-
-    # Reading the tsv file
-    if extra_tsv:
-
-        # Do a loop and read and concatenate all the files
-        for ind, et in enumerate(extra_tsv):
-            temp_df = pd.read_csv(et, sep="\t")
-            # Append pandas dataframes
-            if ind == 0:
-                extra_df = temp_df
-            else:
-                extra_df = extra_df.append(temp_df, ignore_index=True)
-
-    else:
-        raise ValueError("Please, provide a valid auxiliary TSV file.")
+    extra_df = read_extra_regions()
 
     # Reading the Aparc+aseg image
     aparc_parc = cltparc.Parcellation(parc_file=aparc)

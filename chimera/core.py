@@ -106,6 +106,10 @@ class Chimera:
         ####  Filtering the parcellation dictionary according to the parcellation code ####
         supra_names = list(self.parc_dict.keys())
 
+        # Every supra-region of the dictionary, in its order. The fixed codes keep
+        # a place for the regions attached to a supra-region the code skips.
+        self.supra_order = supra_names
+
         temp_dict = {}
         for i in range(len(parc_code)):
             if parc_code[i] in self.parc_dict[supra_names[i]].keys():
@@ -177,6 +181,9 @@ class Chimera:
         self.seg = seg
         self.pipe_dict = pipe_dict
 
+        # Table of regions, filled by create_table
+        self.regtable: dict = {}
+
     def prepare_templates(self, fssubj_dir: str = None):
         """Prepare the templates for the Chimera parcellation.
 
@@ -188,6 +195,7 @@ class Chimera:
         self,
         wm_index_offset: int = 3000,
         reg2rem: list | str | None = None,
+        gyral_wm: bool | None = None,
     ):
         """Create the table of regions produced by the Chimera parcellation.
 
@@ -198,6 +206,7 @@ class Chimera:
             wm_index_offset=wm_index_offset,
             reg2rem=reg2rem,
             pipe_dict=self.pipe_dict,
+            gyral_wm=gyral_wm,
         )
 
     def export_table(self, out_basename: str = None, format: list | str = "tsv"):

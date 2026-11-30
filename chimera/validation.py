@@ -1,10 +1,10 @@
 """
-Checks and corrections applied to a Chimera parcellation before it is saved.
+Checks applied to a Chimera parcellation before it is saved.
 
 In a Chimera parcellation the cortical white matter region ``wm-<hemi>-X`` has
-the code of the cortical region ``ctx-<hemi>-X`` plus 3000. The codes are
-derived here from the names of the final parcellation, so they do not depend on
-counts of regions made while the parcellation is being assembled.
+the code of the cortical region ``ctx-<hemi>-X`` plus 3000. The codes are set by
+the reference table (:mod:`chimera.reference_table`); these checks confirm that
+the saved parcellation and its color table agree.
 """
 
 from collections import Counter
@@ -13,107 +13,6 @@ import numpy as np
 
 WM_OFFSET = 3000
 HEMIS = ("lh", "rh")
-
-
-def wm_code_map(
-    names: list[str],
-    codes: list[int],
-    offset: int = WM_OFFSET,
-    hemis: tuple[str, ...] = HEMIS,
-) -> dict[int, int]:
-    """
-    Codes that the cortical white matter regions should have.
-
-    Parameters
-    ----------
-    names : list of str
-        Region names of the parcellation.
-
-    codes : list of int
-        Region codes, in the same order as ``names``.
-
-    offset : int, optional
-        Difference between the code of ``wm-<hemi>-X`` and the code of
-        ``ctx-<hemi>-X``. Default is 3000.
-
-    hemis : tuple of str, optional
-        Hemispheres to consider. Default is ("lh", "rh").
-
-    Returns
-    -------
-    dict
-        ``{current code: correct code}`` for the white matter regions whose code
-        is not the code of their cortical region plus ``offset``. White matter
-        regions without a cortical region of the same name are not included.
-    """
-    code_of = dict(zip(names, (int(c) for c in codes), strict=True))
-    remap = {}
-    for hemi in hemis:
-        wm_tag, ctx_tag = f"wm-{hemi}-", f"ctx-{hemi}-"
-        for name, code in code_of.items():
-            if not name.startswith(wm_tag):
-                continue
-            ctx_code = code_of.get(ctx_tag + name[len(wm_tag) :])
-            if ctx_code is not None and code != ctx_code + offset:
-                remap[code] = ctx_code + offset
-    return remap
-
-
-def fix_wm_codes(parc, offset: int = WM_OFFSET) -> dict[int, int]:
-    """
-    Give the cortical white matter regions the code of their cortical region plus ``offset``.
-
-    The voxels are relabeled in one pass from the original codes, so codes that
-    are shifted onto each other (the right code of one region being the wrong
-    code of another) do not cascade. Names, colors and opacities are kept.
-
-    Parameters
-    ----------
-    parc : clabtoolkit.parcellationtools.Parcellation
-        Parcellation to correct in place.
-
-    offset : int, optional
-        Difference between the white matter and cortical codes. Default is 3000.
-
-    Returns
-    -------
-    dict
-        The applied ``{old code: new code}`` mapping (empty if nothing changed).
-
-    Raises
-    ------
-    ValueError
-        If a corrected code is already used by a region that keeps its code.
-        The parcellation is not changed in that case.
-    """
-    codes = [int(c) for c in parc.index]
-    remap = wm_code_map(list(parc.name), codes, offset=offset)
-    if not remap:
-        return remap
-
-    kept = set(codes) - set(remap)
-    clash = sorted(set(remap.values()) & kept)
-    if clash:
-        raise ValueError(
-            f"The corrected white matter codes {clash[:10]} are already used by "
-            "other regions."
-        )
-
-    keys = np.array(sorted(remap))
-    vals = np.array([remap[k] for k in keys], dtype=parc.data.dtype)
-    mask = np.isin(parc.data, keys)
-    parc.data[mask] = vals[np.searchsorted(keys, parc.data[mask])]
-    parc.index = [remap.get(c, c) for c in codes]
-
-    # Keep the table sorted by code, as the rest of the pipeline expects
-    order = np.argsort(parc.index, kind="stable")
-    for attr in ("index", "name", "color", "opacity"):
-        values = getattr(parc, attr, None)
-        if values is not None and len(values) == len(order):
-            setattr(parc, attr, [values[i] for i in order])
-    if hasattr(parc, "parc_range"):
-        parc.parc_range()
-    return remap
 
 
 def check_parcellation(parc, offset: int = WM_OFFSET) -> list[str]:
