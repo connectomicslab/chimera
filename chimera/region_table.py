@@ -21,10 +21,9 @@ from .config_manager import _pipeline_info, _set_templateflow_home
 from .parcellation import read_extra_regions
 from .reference_table import (
     CTX_REG2REM,
+    assembly_blocks,
     build_reference_table,
     cortical_regions,
-    sides_from_table,
-    supra_sides,
     write_color_table,
 )
 
@@ -81,8 +80,11 @@ def build_region_table(
     if gyral_wm is None:
         gyral_wm = "GyralWM" in chim.parc_dict
 
-    # Regions of the non-cortical supra-regions, in the order they are assembled
-    sides = supra_sides(chim.parc_dict, chim.supra_dict)
+    # Regions of the non-cortical supra-regions, with the ventral DC after the
+    # hypothalamus, and the auxiliary regions that take the codes from 5001
+    sides, extra_sides = assembly_blocks(
+        chim.parc_dict, chim.supra_dict, chim.supra_order, read_extra_regions()
+    )
 
     # Descriptions of the supra-regions, used as header of the LUT files
     supra_desc = [chim.parc_dict[s]["description"] for s in chim.parc_dict]
@@ -111,7 +113,6 @@ def build_region_table(
             chim_dir,
             pipe_dict,
         )
-        extra_sides = sides_from_table(read_extra_regions())
 
         for lh_file, rh_file in zip(ctx_parc_lh, ctx_parc_rh, strict=True):
             # Scale and segmentation of the cortical parcellation file

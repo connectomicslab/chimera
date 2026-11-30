@@ -15,11 +15,14 @@ that has every region gets the same codes as before this table existed:
   regions of each supra-region, left cortical regions, left regions of each
   supra-region, and the regions of each supra-region that belong to no
   hemisphere. Inside a supra-region the regions are ordered by their code in
-  the TSV file.
+  the TSV file. The auxiliary regions tagged with a supra-region (the ventral
+  DC, the part of the ventral diencephalon the hypothalamus leaves over) come
+  right after it, also when the code does not select it.
 * ``wm-brain-whitematter``: 3000.
 * ``wm-<hemi>-X``: the code of ``ctx-<hemi>-X`` plus 3000.
-* auxiliary regions: consecutive codes from 5001, right, left and then the
-  regions without hemisphere, each ordered by their code in the TSV file.
+* other auxiliary regions (ventricles, corpus callosum): consecutive codes from
+  5001, right, left and then the regions without hemisphere, each ordered by
+  their code in the TSV file.
 """
 
 import os
@@ -65,9 +68,23 @@ def noncortical_supras(parc_dict: dict) -> list[str]:
     return [supra for supra in parc_dict if supra not in NOT_FROM_TSV]
 
 
-def supra_sides(parc_dict: dict, supra_dict: dict) -> list[dict]:
+def assembly_blocks(
+    parc_dict: dict,
+    supra_dict: dict,
+    supra_order: list[str],
+    extra_df: pd.DataFrame | None = None,
+) -> tuple[list[dict], dict | None]:
     """
-    Regions listed in the TSV file of each non-cortical supra-region.
+    Region blocks of the non-cortical supra-regions, in assembly order.
+
+    Every supra-region of the code assembled from its TSV file gives a block
+    with the regions of its method. The auxiliary regions tagged with one of
+    those supra-regions in the auxiliary TSV file (the ventral DC, tagged
+    Hypothalamus) are the gray matter that the supra-region leaves over: they
+    form a block right after it. They keep that place in the dictionary order
+    when the code does not select the supra-region, so their codes never
+    depend on it. The other auxiliary regions (ventricles, corpus callosum)
+    are returned apart and take the codes from 5001.
 
     Parameters
     ----------
@@ -77,17 +94,52 @@ def supra_sides(parc_dict: dict, supra_dict: dict) -> list[dict]:
     supra_dict : dict
         Regions of the TSV files (``Chimera.supra_dict``).
 
+    supra_order : list of str
+        All the supra-regions of the dictionary, in its order
+        (``Chimera.supra_order``).
+
+    extra_df : pandas.DataFrame, optional
+        Auxiliary regions (:func:`chimera.parcellation.read_extra_regions`).
+
     Returns
     -------
-    list of dict
-        For each supra-region of :func:`noncortical_supras`, the regions of
-        its method: ``{"lh" | "rh" | "mid": {"index", "name", "color",
-        "opacity"}}``.
+    blocks : list of dict
+        ``{"lh" | "rh" | "mid": {"index", "name", "color", "opacity"}}`` per
+        block, for the ``supra_sides`` argument of
+        :func:`build_reference_table`.
+
+    extra_sides : dict or None
+        The auxiliary regions not attached to a supra-region, in the same
+        format, or None when there are none.
+
+    Raises
+    ------
+    ValueError
+        If a supra-region of the code is not in ``supra_order``.
     """
-    return [
-        supra_dict[supra][supra][parc_dict[supra]["code"]]
-        for supra in noncortical_supras(parc_dict)
-    ]
+    tsv_supras = [s for s in supra_order if s not in NOT_FROM_TSV]
+    unknown = [s for s in noncortical_supras(parc_dict) if s not in tsv_supras]
+    if unknown:
+        raise ValueError(f"Supra-regions missing from the dictionary order: {unknown}")
+
+    attached = {}
+    rest = None
+    if extra_df is not None:
+        for supra in tsv_supras:
+            rows = extra_df[extra_df["supraregion"] == supra]
+            if len(rows):
+                attached[supra] = sides_from_table(rows)
+        rest = extra_df[~extra_df["supraregion"].isin(attached)]
+
+    blocks = []
+    for supra in tsv_supras:
+        if supra in parc_dict:
+            blocks.append(supra_dict[supra][supra][parc_dict[supra]["code"]])
+        if supra in attached:
+            blocks.append(attached[supra])
+
+    extra_sides = sides_from_table(rest) if rest is not None and len(rest) else None
+    return blocks, extra_sides
 
 
 def _side_rows(side: dict | None) -> list[tuple[str, str, float]]:
@@ -178,9 +230,9 @@ def build_reference_table(
     Parameters
     ----------
     supra_sides : list of dict
-        For each non-cortical supra-region, in the order they are assembled,
-        the regions listed in its TSV file for the chosen method:
-        ``{"lh" | "rh" | "mid": {"index", "name", "color", "opacity"}}``.
+        Blocks of non-cortical regions, in the order they are assembled
+        (:func:`assembly_blocks`): ``{"lh" | "rh" | "mid": {"index", "name",
+        "color", "opacity"}}``.
 
     ctx : dict, optional
         Cortical regions, ``{"lh": {"name", "color"}, "rh": {"name", "color"}}``

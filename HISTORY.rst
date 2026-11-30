@@ -18,8 +18,15 @@ Unreleased
   regions, including those without voxels.  The codes follow the previous
   order (right cortex, right supra-regions, left cortex, left supra-regions,
   regions without hemisphere; ``wm-brain-whitematter`` = 3000;
-  ``wm-<hemi>-X`` = ``ctx-<hemi>-X`` + 3000; auxiliary regions from 5001), so
-  a subject with every region keeps its codes.
+  ``wm-<hemi>-X`` = ``ctx-<hemi>-X`` + 3000; auxiliary regions from 5001).
+* The ventral DC (``vdc-<hemi>-ventraldc``) moved from the auxiliary regions
+  (5000s) to the gray matter codes, right after the hypothalamus, which is
+  carved out of it.  It keeps that place when the code does not select a
+  hypothalamus method, so its code never depends on it.  It is now also part
+  of the parcellations without cortex, which had no auxiliary regions.  Only
+  the ventricles and the corpus callosum remain from 5001.  The regions after
+  the ventral DC (cerebellum, left cortex, ...) move up by one or two codes
+  compared with earlier versions.
 * ``Chimera.create_table`` / ``export_table`` (``region_table.py``) now build
   their tables with the same ``build_reference_table``, from the template
   files of the cortical atlas, so the exported table is the one every subject

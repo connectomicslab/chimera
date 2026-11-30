@@ -106,6 +106,10 @@ class Chimera:
         ####  Filtering the parcellation dictionary according to the parcellation code ####
         supra_names = list(self.parc_dict.keys())
 
+        # Every supra-region of the dictionary, in its order. The fixed codes keep
+        # a place for the regions attached to a supra-region the code skips.
+        self.supra_order = supra_names
+
         temp_dict = {}
         for i in range(len(parc_code)):
             if parc_code[i] in self.parc_dict[supra_names[i]].keys():

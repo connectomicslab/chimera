@@ -45,12 +45,11 @@ from .parcellation import (
 from .processing import launch_fsl_first, run_command
 from .reference_table import (
     apply_reference_table,
+    assembly_blocks,
     build_reference_table,
     cortical_regions,
     noncortical_supras,
     save_parcellation,
-    sides_from_table,
-    supra_sides,
 )
 from .region_table import build_lut_header
 from .validation import validate_parcellation
@@ -1843,15 +1842,7 @@ class ParcellationBuilder:
             del lh_wm_parc
 
         # Adding the extra regions
-        if self.extra_parc is not None:
-            # Detecting if there is region overlap and removing it
-            tmp_extra = copy.deepcopy(self.extra_parc)
-            mask = np.logical_and(tmp_extra.data != 0, chim_parc.data != 0)
-            indexes = np.where(mask)
-            tmp_extra.data[indexes] = 0
-            tmp_extra.adjust_values()
-            chim_parc.add_parcellation(tmp_extra, append=False)
-            del tmp_extra
+        self._add_extra_regions(chim_parc)
 
         # Fixed codes and full color table, the same for every subject
         ctx = {
@@ -1866,15 +1857,12 @@ class ParcellationBuilder:
             )
             for hemi in ("lh", "rh")
         }
+        blocks, extra_sides = self._reference_blocks()
         ref = build_reference_table(
-            supra_sides(self.parc_dict, self.supra_dict),
+            blocks,
             ctx=ctx,
             gyral_wm=self.growwm[ngrow] != "0" and not bool_mixwm,
-            extra_sides=(
-                sides_from_table(read_extra_regions())
-                if self.extra_parc is not None
-                else None
-            ),
+            extra_sides=extra_sides,
         )
         apply_reference_table(chim_parc, ref)
 
@@ -1946,11 +1934,17 @@ class ParcellationBuilder:
                 self.mid_parc.rearrange()
                 chim_parc.add_parcellation(self.mid_parc, append=True)
 
+            # The auxiliary regions attached to a supra-region (the ventral DC)
+            # are gray matter, so they are part of this parcellation too. The
+            # others (ventricles, corpus callosum) only go with the cortex.
+            blocks, extra_sides = self._reference_blocks()
+            not_attached = {
+                n for side in (extra_sides or {}).values() for n in side["name"]
+            }
+            self._add_extra_regions(chim_parc, exclude=not_attached)
+
             # Fixed codes and full color table, the same for every subject
-            apply_reference_table(
-                chim_parc,
-                build_reference_table(supra_sides(self.parc_dict, self.supra_dict)),
-            )
+            apply_reference_table(chim_parc, build_reference_table(blocks))
 
             # Saving the FINAL parcellation, only if it is consistent with its table
             validate_parcellation(
@@ -1964,6 +1958,29 @@ class ParcellationBuilder:
                 lut_type=["lut", "tsv"],
             )
             del chim_parc
+
+    def _reference_blocks(self):
+        """Region blocks and 5000s auxiliary regions of the reference table."""
+        return assembly_blocks(
+            self.parc_dict,
+            self.supra_dict,
+            self.chim.supra_order,
+            read_extra_regions(),
+        )
+
+    def _add_extra_regions(self, chim_parc, exclude=()):
+        """Add the auxiliary regions, except ``exclude``, where no region is yet."""
+        if self.extra_parc is None:
+            return
+        tmp_extra = copy.deepcopy(self.extra_parc)
+        drop = [c for n, c in zip(tmp_extra.name, tmp_extra.index) if n in exclude]
+        tmp_extra.data[np.isin(tmp_extra.data, drop)] = 0
+
+        # Detecting if there is region overlap and removing it
+        tmp_extra.data[(tmp_extra.data != 0) & (chim_parc.data != 0)] = 0
+        tmp_extra.adjust_values()
+        if tmp_extra.index:
+            chim_parc.add_parcellation(tmp_extra, append=False)
 
     # ------------------------------------------------------- step: cleanup
     def _cleanup(self):

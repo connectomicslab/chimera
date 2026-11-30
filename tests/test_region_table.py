@@ -23,10 +23,14 @@ def test_table_with_cortex(hcp_table):
     code = dict(zip(tab["name"], tab["index"], strict=True))
 
     # Regions without voxels in some subjects keep their place
-    assert code["ctx-rh-H"] == 120 and code["ctx-lh-H"] == 361
+    assert code["ctx-rh-H"] == 120 and code["ctx-lh-H"] == 362
     assert code["wm-lh-H"] == code["ctx-lh-H"] + 3000
     assert code["wm-brain-whitematter"] == 3000
     assert code["vent-rh-lateral-ventricle"] == 5001
+    # The ventral DC is gray matter: after the hypothalamus, before the cerebellum
+    assert code["vdc-rh-ventraldc"] == code["hypo-rh-tubular-superior"] + 1
+    assert code["cer-rh-i-iv"] == code["vdc-rh-ventraldc"] + 1
+    assert code["vdc-lh-ventraldc"] < 3000
     assert not [n for n in code if "medialwall" in n or "unknown" in n]
 
     # Same checks as an output parcellation; codes below 3000 are consecutive
@@ -54,6 +58,7 @@ def test_table_without_cortex():
     assert chim.regtable["parc_id"] == ["atlas-chimeraNFIIHISIFN"]
     assert tab["index"].tolist() == list(range(1, len(tab) + 1))
     assert not tab["name"].str.startswith(("ctx-", "wm-", "vent-")).any()
+    assert {"vdc-lh-ventraldc", "vdc-rh-ventraldc"} <= set(tab["name"])
 
 
 def test_export_table(hcp_table, tmp_path):

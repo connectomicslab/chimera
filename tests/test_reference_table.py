@@ -9,6 +9,7 @@ from clabtoolkit.parcellationtools import Parcellation
 
 from chimera.reference_table import (
     apply_reference_table,
+    assembly_blocks,
     build_reference_table,
     cortical_regions,
     save_parcellation,
@@ -192,3 +193,57 @@ def test_sides_from_table():
         "color": ["#000002"],
         "opacity": [1.0],
     }
+
+
+def _aux_df():
+    return pd.DataFrame(
+        {
+            "supraregion": ["Hypothalamus", "Hypothalamus", "Ventricle", "WhiteMatter"],
+            "method": ["F"] * 4,
+            "hemi": ["lh", "rh", "mid", "mid"],
+            "index": [28, 60, 14, 251],
+            "name": ["vdc-lh-ventraldc", "vdc-rh-ventraldc", "vent-mid-3", "wm-mid-cc"],
+            "color": ["#a52a2a", "#a52a2a", "#000001", "#000002"],
+            "opacity": [1, 1, 1, 1],
+        }
+    )
+
+
+ORDER = ["Cortical", "Subcortical", "Hypothalamus", "Cerebellum", "WhiteMatter"]
+SUPRA_DICT = {
+    "Subcortical": {"Subcortical": {"F": {"lh": _side({"subc-lh-x": 11})}}},
+    "Hypothalamus": {"Hypothalamus": {"I": {"lh": _side({"hypo-lh-a": 801})}}},
+    "Cerebellum": {"Cerebellum": {"S": {"lh": _side({"cer-lh-a": 1})}}},
+}
+
+
+def _names(blocks, hemi="lh"):
+    ref = build_reference_table(blocks)
+    return [n for n in ref["name"] if f"-{hemi}-" in n]
+
+
+def test_ventral_dc_follows_the_hypothalamus():
+    parc = {"Subcortical": {"code": "F"}, "Hypothalamus": {"code": "I"}}
+    parc["Cerebellum"] = {"code": "S"}
+    blocks, extra = assembly_blocks(parc, SUPRA_DICT, ORDER, _aux_df())
+    assert _names(blocks) == ["subc-lh-x", "hypo-lh-a", "vdc-lh-ventraldc", "cer-lh-a"]
+    # Ventricles and the corpus callosum (tagged WhiteMatter) stay in the 5000s
+    assert extra["mid"]["name"] == ["vent-mid-3", "wm-mid-cc"]
+    assert "lh" not in extra and "rh" not in extra
+
+
+def test_ventral_dc_keeps_its_slot_without_hypothalamus():
+    parc = {"Subcortical": {"code": "F"}, "Cerebellum": {"code": "S"}}
+    blocks, _ = assembly_blocks(parc, SUPRA_DICT, ORDER, _aux_df())
+    assert _names(blocks) == ["subc-lh-x", "vdc-lh-ventraldc", "cer-lh-a"]
+
+
+def test_assembly_blocks_without_auxiliary_regions():
+    parc = {"Subcortical": {"code": "F"}}
+    blocks, extra = assembly_blocks(parc, SUPRA_DICT, ORDER)
+    assert _names(blocks) == ["subc-lh-x"] and extra is None
+
+
+def test_assembly_blocks_refuses_unknown_supra_regions():
+    with pytest.raises(ValueError, match="Thalamus"):
+        assembly_blocks({"Thalamus": {"code": "I"}}, SUPRA_DICT, ORDER)
