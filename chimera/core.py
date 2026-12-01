@@ -15,6 +15,7 @@ The ``__init__`` logic is preserved verbatim; the only addition is an optional
 module-level global the original relied on.
 """
 
+import logging
 import os
 
 import clabtoolkit.misctools as cltmisc
@@ -31,6 +32,8 @@ from .region_table import (
     export_table as _export_table,
 )
 from .template_preparation import prepare_templates as _prepare_templates
+
+logger = logging.getLogger(__name__)
 
 
 class Chimera:
@@ -170,9 +173,11 @@ class Chimera:
                 temp_dict[supra_names[i]] = meth_dict
 
             else:
-                # Print a message that the parcellation code is not present in the dictionary
-                print(
-                    f"The parcellation code {parc_code[i]} is not present in the dictionary for the supra-region {supra_names[i]}."
+                logger.info(
+                    "The parcellation code %s is not present in the dictionary "
+                    "for the supra-region %s: it is left out.",
+                    parc_code[i],
+                    supra_names[i],
                 )
 
         self.parc_dict = temp_dict
@@ -232,6 +237,7 @@ class Chimera:
         growwm: str | int = None,
         bool_mixwm: bool = False,
         overwrite: bool = False,
+        write_log: bool = False,
     ):
         """Build the parcellation for the selected parcellation code.
 
@@ -247,4 +253,5 @@ class Chimera:
             bool_mixwm=bool_mixwm,
             overwrite=overwrite,
             pipe_dict=self.pipe_dict,
+            write_log=write_log,
         ).run()

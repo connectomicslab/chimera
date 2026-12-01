@@ -5,6 +5,18 @@ History
 Unreleased
 ----------
 
+* Chimera now logs with Python's ``logging`` instead of printing.  Every
+  module logs to its own logger under ``chimera`` and the library never
+  configures logging (``chimera/__init__.py`` adds a ``NullHandler``), so a
+  program that imports it decides what is shown.  The command line sets it up
+  with the new ``chimera.logs.setup_logging``: ``--verbose`` now works
+  (0 = warnings and errors, the default; 1 = the steps of every subject;
+  2 = debug, with the commands run), and the messages print above the
+  progress bar instead of breaking it, prefixed with the subject they belong
+  to.  The full log of every subject, debug messages and tracebacks
+  included, is appended to ``<id>_atlas-chimera<code>.log`` next to its
+  parcellation, also when subjects run in parallel
+  (``Chimera.build_parcellation(..., write_log=True)``).
 * Raised the minimum ``clabtoolkit`` to 0.6.3 (``pyproject.toml``,
   ``docs/requirements.txt`` and ``environment.yaml``).  The previous bound
   (0.4.2) was never tested: CI installs the latest release, which is what

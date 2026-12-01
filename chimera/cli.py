@@ -7,6 +7,7 @@ of :mod:`chimera.chimera`.  It drives the refactored :class:`chimera.core.Chimer
 """
 
 import argparse
+import logging
 import os
 import sys
 import time
@@ -17,11 +18,15 @@ from threading import Lock
 import clabtoolkit.bidstools as cltbids
 from bids import BIDSLayout
 from clabtoolkit.colorstools import bcolors
+from rich.console import Console
 from rich.progress import Progress, TaskID
 
 from .config_manager import _pipeline_info, load_parcellations_info
 from .core import Chimera
+from .logs import setup_logging
 from .parcellation import _print_availab_parcels
+
+logger = logging.getLogger(__name__)
 
 # State shared between _build_args_parser, chimera_parcellation,
 # progress_indicator and main via `global`. These are annotations only: they
@@ -319,7 +324,9 @@ def _build_args_parser():
         nargs=1,
         metavar="LEVEL",
         help=f"{bcolors.BOLD}Verbosity level{bcolors.ENDC}\n"
-        f"0=quiet, 1=normal, 2=debug (default: 0).\n",
+        f"0=warnings and errors, 1=steps of every subject, 2=debug, with the\n"
+        f"commands run (default: 0). The full log of every subject is written\n"
+        f"next to its parcellation (<id>_atlas-chimera<code>.log) whatever the level.\n",
     )
 
     args = p.parse_args()
@@ -636,6 +643,7 @@ def chimera_parcellation(
     growwm: list = None,
     mixwm: bool = False,
     nthreads: int = 1,
+    console: Console | None = None,
 ):
     """Prepare chimera to build the parcellations.
 
@@ -661,6 +669,10 @@ def chimera_parcellation(
 
     nthreads : int
         Number of threads to be used.
+
+    console : rich.console.Console, optional
+        Console of the progress bar. Give the console of the log messages
+        (:func:`chimera.logs.setup_logging`) so they print above the bar.
 
     Returns
     -------
@@ -728,7 +740,9 @@ def chimera_parcellation(
     # Subjects that failed, across every Chimera code
     all_failed = []
 
-    with Progress() as pb:
+    logger.info("%s: %d T1w image(s) to process", bids_dir, len(t1s))
+
+    with Progress(console=console) as pb:
         pb2 = pb.add_task("[green]Parcellation: ", total=n_parc)
 
         # Loop around each parcellation
@@ -779,7 +793,13 @@ def chimera_parcellation(
                     # instead of stopping the remaining subjects.
                     try:
                         chim_obj.build_parcellation(
-                            t1, bids_dir, deriv_dir, fssubj_dir, growwm, mixwm
+                            t1,
+                            bids_dir,
+                            deriv_dir,
+                            fssubj_dir,
+                            growwm,
+                            mixwm,
+                            write_log=True,
                         )
                     except Exception as exc:
                         failed.append((t1, exc))
@@ -809,6 +829,7 @@ def chimera_parcellation(
                             fssubj_dir,
                             growwm,
                             mixwm,
+                            write_log=True,
                         ): t1s[i]
                         for i in range(n_subj)
                     }
@@ -826,15 +847,17 @@ def chimera_parcellation(
                         failed.append((t1, exc))
 
                 elapsed_time = time.perf_counter() - start_time
-                print(
-                    f"[{chim_code}] Processed {n_subj} subject(s) in "
-                    f"{elapsed_time:.1f} s."
+                logger.info(
+                    "Chimera %s: processed %d subject(s) in %.1f s",
+                    chim_code,
+                    n_subj,
+                    elapsed_time,
                 )
 
-            if failed:
-                print(f"\n[{chim_code}] {len(failed)} subject(s) failed to process:")
-                for t1, exc in failed:
-                    print(f"  - {os.path.basename(t1)}: {exc}")
+            for t1, exc in failed:
+                logger.error(
+                    "Chimera %s: %s failed: %s", chim_code, os.path.basename(t1), exc
+                )
 
             all_failed.extend((chim_code, t1, exc) for t1, exc in failed)
 
@@ -846,15 +869,12 @@ def main():
     parser = _build_args_parser()
     args = parser.parse_args()
 
-    print(args)
-    if args.verbose is not None:
-        v = int(args.verbose[0])
-    else:
-        v = 0
-        print("- Verbose set to 0\n")
-    if v:
-        print("\nInputs\n")
-    #
+    v = int(args.verbose[0]) if args.verbose is not None else 0
+
+    # Log messages and progress bar share the console, so the messages print
+    # above the bar
+    console = setup_logging(v)
+    logger.debug("Arguments: %s", args)
 
     global bids_dirs, deriv_dirs, fssubj_dirs, parcodes
 
@@ -920,12 +940,17 @@ def main():
                 growwm,
                 mixwm,
                 nthreads,
+                console=console,
             )
         )
 
     # A non-zero status lets batch schedulers and scripts detect the failures.
     if n_failed:
-        print(f"\n{n_failed} parcellation(s) failed. See the messages above.")
+        logger.error(
+            "%d parcellation(s) failed. See the messages above and the log of "
+            "each subject (<id>_atlas-chimera<code>.log).",
+            n_failed,
+        )
         sys.exit(1)
 
 

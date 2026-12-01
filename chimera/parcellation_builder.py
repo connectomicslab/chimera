@@ -19,6 +19,7 @@ the bodies remain a faithful copy.
 """
 
 import copy
+import logging
 import os
 import shutil
 import tempfile
@@ -37,6 +38,7 @@ import numpy as np
 from clabtoolkit.colorstools import ColorTableLoader
 
 from .config_manager import _pipeline_info
+from .logs import subject_log
 from .parcellation import (
     _mix_side_prop,
     create_extra_regions_parc,
@@ -53,6 +55,8 @@ from .reference_table import (
 )
 from .region_table import build_lut_header
 from .validation import validate_parcellation
+
+logger = logging.getLogger(__name__)
 
 
 def _color_table_files(vol_file: str) -> tuple[str, str]:
@@ -140,6 +144,12 @@ class ParcellationBuilder:
     pipe_dict : dict
         Pipeline configuration dictionary.  Resolved with :func:`_pipeline_info`
         when ``None``.
+
+    write_log : bool
+        Append the log of the run to ``<fullid>_atlas-chimera<code>.log``, in
+        the output directory of the subject (default False). The file gets the
+        records the ``chimera`` logger lets through: every record when logging
+        is set up with :func:`chimera.logs.setup_logging`.
     """
 
     def __init__(
@@ -153,6 +163,7 @@ class ParcellationBuilder:
         bool_mixwm: bool = False,
         overwrite: bool = False,
         pipe_dict: dict = None,
+        write_log: bool = False,
     ):
         self.chim = chim
         self.t1 = t1
@@ -162,6 +173,7 @@ class ParcellationBuilder:
         self.growwm = growwm
         self.bool_mixwm = bool_mixwm
         self.overwrite = overwrite
+        self.write_log = write_log
         self.pipe_dict = pipe_dict if pipe_dict is not None else _pipeline_info()
 
         self.chim_code = chim.parc_code
@@ -228,13 +240,35 @@ class ParcellationBuilder:
         """Build the parcellation, computing it only if the outputs are missing."""
         self._resolve_paths()
 
-        if not self._outputs_already_exist():
-            self._load_freesurfer_lut()
-            self._run_freesurfer_base()
-            self._process_gm_supraregions()
-            self._count_subcortical_regions()
-            self._assemble_and_write()
-            self._cleanup()
+        log_file = None
+        if self.write_log:
+            log_file = os.path.join(
+                str(self.out_dir), f"{self.fullid}_atlas-chimera{self.chim_code}.log"
+            )
+
+        with subject_log(self.fullid, log_file):
+            try:
+                if self._outputs_already_exist():
+                    logger.info(
+                        "Chimera %s: the outputs already exist, nothing to do",
+                        self.chim_code,
+                    )
+                    return
+
+                logger.info("Chimera %s: building from %s", self.chim_code, self.t1)
+                self._load_freesurfer_lut()
+                self._run_freesurfer_base()
+                self._process_gm_supraregions()
+                self._count_subcortical_regions()
+                self._assemble_and_write()
+                self._cleanup()
+                logger.info("Chimera %s: done", self.chim_code)
+
+            except Exception:
+                # The traceback goes to the subject log (and to the console with
+                # debug verbosity); the caller reports the error itself.
+                logger.debug("Chimera %s: failed", self.chim_code, exc_info=True)
+                raise
 
     # -------------------------------------------------------- step: paths
     def _resolve_paths(self):
@@ -465,6 +499,7 @@ class ParcellationBuilder:
         fullid = self.fullid
 
         ######## ----- Running FreeSurfer if it was not previously computed ------ #
+        logger.info("FreeSurfer: checking the outputs in %s", fssubj_dir)
         sub2proc = cltfree.FreeSurferSubject(fullid, subjs_dir=fssubj_dir)
         self.sub2proc = sub2proc
 
@@ -579,6 +614,13 @@ class ParcellationBuilder:
         prev_parc = self._find_previous_parc(supra)
 
         if prev_parc is not None:
+            logger.info(
+                "%s (%s, %s): taken from %s",
+                supra,
+                atlas_code,
+                atlas_str,
+                os.path.basename(prev_parc),
+            )
             self._load_supra_from_previous(supra, atlas_code, prev_parc)
         else:
             if atlas_type == "spam":
@@ -592,6 +634,13 @@ class ParcellationBuilder:
 
             deriv_fold = self.parc_dict[supra]["deriv_volfold"]
             proc_dict = self.parc_dict[supra]["processing"]
+            logger.info(
+                "%s (%s, %s): method %s",
+                supra,
+                atlas_code,
+                atlas_str,
+                proc_dict["method"],
+            )
 
             if proc_dict["method"] == "comform2native":
                 self._process_comform2native(
@@ -1822,6 +1871,9 @@ class ParcellationBuilder:
         chim_parc = cltparc.Parcellation(parc_file=ref_image, affine=affine)
 
         if prev_parc is not None:
+            logger.info(
+                "Cortical (%s): taken from %s", at_name, os.path.basename(prev_parc)
+            )
             ctx_parc = copy.deepcopy(prev_tmp_parc)
 
             brain_wm_parc = copy.deepcopy(prev_tmp_parc)
@@ -1837,11 +1889,20 @@ class ParcellationBuilder:
             problems = cortical_volume_problems(out_vol, ctx)
             if problems:
                 if os.path.isfile(out_vol):
-                    print(f"Making {out_vol} again: {'; '.join(problems)}")
+                    logger.warning(
+                        "Making %s again: %s",
+                        os.path.basename(out_vol),
+                        "; ".join(problems),
+                    )
                 for path in (out_vol, *_color_table_files(out_vol)):
                     if os.path.isfile(path):
                         os.remove(path)
 
+                logger.info(
+                    "Cortical (%s): projecting the surfaces to %s",
+                    at_name,
+                    os.path.basename(out_vol),
+                )
                 sub2proc.surf2vol(
                     atlas=at_name,
                     out_vol=out_vol,
@@ -1852,6 +1913,10 @@ class ParcellationBuilder:
                     color_table=["tsv", "lut"],
                     cont_tech=cont_tech_freesurfer,
                     cont_image=cont_image_freesurfer,
+                )
+            else:
+                logger.info(
+                    "Cortical (%s): reusing %s", at_name, os.path.basename(out_vol)
                 )
 
             ctx_parc = cltparc.Parcellation(
@@ -1952,6 +2017,11 @@ class ParcellationBuilder:
         apply_reference_table(chim_parc, ref)
 
         # Saving the FINAL parcellation, only if it is consistent with its table
+        logger.info(
+            "Writing %s (%d regions in the table)",
+            os.path.basename(chim_parc_file),
+            len(ref["index"]),
+        )
         validate_parcellation(
             chim_parc, offset=3000, label=os.path.basename(chim_parc_file)
         )
@@ -2029,9 +2099,15 @@ class ParcellationBuilder:
             self._add_extra_regions(chim_parc, exclude=not_attached)
 
             # Fixed codes and full color table, the same for every subject
-            apply_reference_table(chim_parc, build_reference_table(blocks))
+            ref = build_reference_table(blocks)
+            apply_reference_table(chim_parc, ref)
 
             # Saving the FINAL parcellation, only if it is consistent with its table
+            logger.info(
+                "Writing %s (%d regions in the table)",
+                os.path.basename(chim_parc_file),
+                len(ref["index"]),
+            )
             validate_parcellation(
                 chim_parc, offset=3000, label=os.path.basename(chim_parc_file)
             )
@@ -2070,6 +2146,7 @@ class ParcellationBuilder:
     # ------------------------------------------------------- step: cleanup
     def _cleanup(self):
         """Remove the intermediate/temporary files collected during processing."""
+        logger.debug("Removing %d temporary file(s)", len(self.files2del))
         for tmp_file in self.files2del:
             if os.path.isfile(tmp_file):
                 os.remove(tmp_file)
