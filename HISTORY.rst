@@ -5,6 +5,10 @@ History
 Unreleased
 ----------
 
+* Raised the minimum ``clabtoolkit`` to 0.6.3 (``pyproject.toml``,
+  ``docs/requirements.txt`` and ``environment.yaml``).  The previous bound
+  (0.4.2) was never tested: CI installs the latest release, which is what
+  Chimera is developed against.
 * The codes of a Chimera parcellation are now the same for every subject.
   They used to be renumbered over the regions each subject had, so a region
   without voxels (for example ``ctx-lh-H`` of HCP-MMP1, which lies on the
