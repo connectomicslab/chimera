@@ -52,20 +52,20 @@ def main() -> int:
                     queries.append(
                         (
                             label,
-                            dict(
-                                template=ref,
-                                atlas=atlas["atlas"],
-                                hemi=hemi,
-                                suffix="dseg",
-                                extension=".label.gii",
-                            ),
+                            {
+                                "template": ref,
+                                "atlas": atlas["atlas"],
+                                "hemi": hemi,
+                                "suffix": "dseg",
+                                "extension": ".label.gii",
+                            },
                         )
                     )
             else:
                 suffix = {"spam": "probseg", "maxprob": "dseg"}[atlas["type"]]
                 for query in (
-                    dict(suffix="T1w"),
-                    dict(atlas=atlas["atlas"], suffix=suffix),
+                    {"suffix": "T1w"},
+                    {"atlas": atlas["atlas"], "suffix": suffix},
                 ):
                     queries.append(
                         (

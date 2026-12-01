@@ -3,6 +3,7 @@
 import io
 import logging
 import threading
+from typing import cast
 
 import pytest
 from rich.console import Console
@@ -29,6 +30,11 @@ def _console():
     return Console(file=io.StringIO(), width=200, color_system=None)
 
 
+def _output(console: Console) -> str:
+    """What was written to a console made by _console."""
+    return cast(io.StringIO, console.file).getvalue()
+
+
 def test_verbosity_levels():
     assert verbosity_level(0) == logging.WARNING
     assert verbosity_level(1) == logging.INFO
@@ -41,7 +47,7 @@ def test_console_shows_the_chosen_level():
     console = setup_logging(1, console=_console())
     log.debug("hidden debug")
     log.info("shown info")
-    out = console.file.getvalue()
+    out = _output(console)
     assert "shown info" in out
     assert "hidden debug" not in out
 
@@ -56,7 +62,7 @@ def test_setup_logging_replaces_its_console_handler():
     ]
     assert len(marked) == 1
     log.info("once")
-    assert console.file.getvalue().count("once") == 1
+    assert _output(console).count("once") == 1
 
 
 def test_console_messages_carry_the_subject():
@@ -64,7 +70,7 @@ def test_console_messages_carry_the_subject():
     with subject_log("sub-01_ses-V1"):
         log.info("inside")
     log.info("outside")
-    lines = console.file.getvalue().splitlines()
+    lines = _output(console).splitlines()
     assert any("[sub-01_ses-V1] inside" in line for line in lines)
     assert any("outside" in line and "[sub-" not in line for line in lines)
 
@@ -81,7 +87,7 @@ def test_subject_log_gets_the_debug_messages_whatever_the_console(tmp_path):
     assert "===== sub-01:" in text
     assert "a debug message" in text
     assert "a warning" in text
-    assert "a debug message" not in console.file.getvalue()
+    assert "a debug message" not in _output(console)
 
     # The handler is removed when the subject is done, and the file is appended to
     log.warning("after the subject")

@@ -2,6 +2,7 @@
 
 import os
 from types import SimpleNamespace
+from typing import Any
 
 import clabtoolkit.parcellationtools as cltparc
 import nibabel as nib
@@ -35,7 +36,7 @@ def builder(tmp_path):
 
     # Skip __init__: only the attributes this branch reads are set, and
     # first_parc is given so FSL FIRST is not launched.
-    b = object.__new__(ParcellationBuilder)
+    b: Any = object.__new__(ParcellationBuilder)
     b.deriv_dir = str(tmp_path)
     b.path_cad = os.path.join("sub-01", "ses-01")
     b.fullid = "sub-01_ses-01"
