@@ -1,0 +1,13 @@
+# Only what pip needs to install Chimera, plus the docker/ helpers.
+*
+!pyproject.toml
+!README.md
+!MANIFEST.in
+!LICENSE
+!AUTHORS.rst
+!HISTORY.rst
+!CONTRIBUTING.rst
+!chimera/
+!docker/
+**/__pycache__
+**/*.py[co]

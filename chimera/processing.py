@@ -1,3 +1,4 @@
+import logging
 import os
 import subprocess
 import uuid
@@ -5,6 +6,8 @@ from glob import glob
 from pathlib import Path
 
 import clabtoolkit.misctools as cltmisc
+
+logger = logging.getLogger(__name__)
 
 
 def run_command(
@@ -40,6 +43,7 @@ def run_command(
         command and its standard error.
     """
     cmd_cont = cltmisc.generate_container_command(bash_args, cont_tech, cont_image)
+    logger.debug("Running: %s", " ".join(cmd_cont))
     result = subprocess.run(cmd_cont, capture_output=True, text=True)
     if result.returncode != 0:
         raise RuntimeError(
