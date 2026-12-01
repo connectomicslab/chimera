@@ -33,7 +33,7 @@ dependencies = [
     "nibabel>=3.2.0",
     "pybids>=0.15.0",
     "templateflow>=0.8.0",
-    "clabtoolkit>=0.6.3",
+    "clabtoolkit>=0.6.4",
     "rich>=10.0.0",
 ]
 

@@ -17,10 +17,15 @@ Unreleased
   included, is appended to ``<id>_atlas-chimera<code>.log`` next to its
   parcellation, also when subjects run in parallel
   (``Chimera.build_parcellation(..., write_log=True)``).
-* Raised the minimum ``clabtoolkit`` to 0.6.3 (``pyproject.toml``,
+* Raised the minimum ``clabtoolkit`` to 0.6.4 (``pyproject.toml``,
   ``docs/requirements.txt`` and ``environment.yaml``).  The previous bound
   (0.4.2) was never tested: CI installs the latest release, which is what
-  Chimera is developed against.
+  Chimera is developed against.  0.6.3 is not enough: its ``spams2maxprob``
+  drops the first volume of ``vol_indexes``, so the SUIT cerebellum (code S)
+  lost lobules I-IV and its labels ended up on the wrong lobules (found in
+  the Docker image, which installed clabtoolkit 0.6.3 from PyPI).
+  ``environment.yaml`` also gets the development tools of ``pyproject.toml``
+  it lacked: ``pytest-cov``, ``black``, ``mypy`` and ``pre-commit``.
 * The codes of a Chimera parcellation are now the same for every subject.
   They used to be renumbered over the regions each subject had, so a region
   without voxels (for example ``ctx-lh-H`` of HCP-MMP1, which lies on the
