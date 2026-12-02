@@ -106,3 +106,36 @@ def test_unsupported_types_are_reported():
     entry = {"source": "local", "atlas": "X", "reference": "R", "type": "other"}
     with pytest.raises(ValueError, match="spam or maxprob"):
         volumetric_atlas_files(entry, _pipeline_info())
+
+
+def test_freesurfer_atlas_needs_no_template(tmp_path):
+    """Destrieux (X) is the subject's own aparc.a2009s, computed by recon-all."""
+    from chimera.template_preparation import _prepare_cortical_templates
+
+    chim = Chimera(parc_code="XFIIHISIFN")
+    proc = _prepare_cortical_templates(chim, "Cortical", str(tmp_path), {})
+    assert proc == {
+        "method": "native",
+        "reference": "native",
+        "fs_annot": "aparc.a2009s",
+        "labels": {"lh": ["atlas-Destrieux2009"], "rh": ["atlas-Destrieux2009"]},
+    }
+    # The builder names the outputs after the parcel found in the label
+    assert parcels_in_name(proc["labels"]["lh"][0], ["atlas-Destrieux2009"])
+
+
+def test_freesurfer_atlas_regions_come_from_fsaverage(tmp_path, monkeypatch):
+    label = tmp_path / "subjects" / "fsaverage" / "label"
+    label.mkdir(parents=True)
+    for hemi in ("lh", "rh"):
+        (label / f"{hemi}.aparc.a2009s.annot").touch()
+    monkeypatch.setenv("FREESURFER_HOME", str(tmp_path))
+
+    entry = load_parcellation_dictionary()["Cortical"]["X"]
+    lh, rh = cortical_atlas_files(entry, _pipeline_info())
+    assert lh == [str(label / "lh.aparc.a2009s.annot")]
+    assert rh == [str(label / "rh.aparc.a2009s.annot")]
+
+    monkeypatch.delenv("FREESURFER_HOME")
+    with pytest.raises(FileNotFoundError, match="FREESURFER_HOME"):
+        cortical_atlas_files(entry, _pipeline_info())

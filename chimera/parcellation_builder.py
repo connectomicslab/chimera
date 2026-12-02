@@ -1586,6 +1586,25 @@ class ParcellationBuilder:
                 fullid + "_hemi-R" + "_" + at_name + "_dseg.annot",
             )
 
+            if ctx_meth == "native":
+                # The subject's own annotation, computed by recon-all
+                fs_annot = self.parc_dict["Cortical"]["processing"]["fs_annot"]
+                for hemi, out_annot in (("lh", lh_out_annot), ("rh", rh_out_annot)):
+                    native_annot = os.path.join(
+                        sub2proc.subjs_dir,
+                        sub2proc.subj_id,
+                        "label",
+                        f"{hemi}.{fs_annot}.annot",
+                    )
+                    if not os.path.isfile(native_annot):
+                        raise FileNotFoundError(
+                            f"FreeSurfer annotation not found: {native_annot}. "
+                            "It is computed by recon-all."
+                        )
+                    if overwrite or not os.path.isfile(out_annot):
+                        Path(out_annot).parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(native_annot, out_annot)
+
             if ctx_meth == "annot2indiv":
                 # Moving to individual space
                 sub2proc.annot2ind(

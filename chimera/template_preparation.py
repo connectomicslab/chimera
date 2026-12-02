@@ -105,6 +105,17 @@ def _prepare_cortical_templates(chim, supra, fssubj_dir, pipe_dict):
     atlas_ref = atlas_entry["reference"]
     atlas_names = atlas_entry["parcels"]
 
+    if atlas_src == "freesurfer":
+        # recon-all already computed the annotation of every subject
+        # (label/<hemi>.<fs_annot>.annot): nothing to prepare. The labels are
+        # the parcel names, which name the outputs.
+        return {
+            "method": "native",
+            "reference": "native",
+            "fs_annot": atlas_entry["fs_annot"],
+            "labels": {"lh": list(atlas_names), "rh": list(atlas_names)},
+        }
+
     ctx_parc_lh, ctx_parc_rh = cortical_atlas_files(atlas_entry, pipe_dict)
 
     if atlas_src == "templateflow":

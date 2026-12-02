@@ -136,8 +136,10 @@ def cortical_atlas_files(atlas_entry: dict, pipe_dict: dict):
     ----------
     atlas_entry : dict
         Entry of the parcellation dictionary for the cortical atlas, with the
-        keys ``source`` (``templateflow`` or ``local``), ``atlas``,
-        ``reference``, ``type`` and ``parcels``.
+        keys ``source`` (``templateflow``, ``local`` or ``freesurfer``),
+        ``atlas``, ``reference``, ``type`` and ``parcels``. A ``freesurfer``
+        atlas is an annotation recon-all computes for every subject, named by
+        ``fs_annot`` (such as ``aparc.a2009s``), and has a single parcel.
     pipe_dict : dict
         Pipeline configuration dictionary, for the TemplateFlow home.
 
@@ -146,15 +148,26 @@ def cortical_atlas_files(atlas_entry: dict, pipe_dict: dict):
     lh_files, rh_files : list of str
         The files of each hemisphere, one per parcel found, in natural order so
         that the two lists pair up: GIFTI files (``.label.gii``) for
-        TemplateFlow atlases, ``.annot`` or ``.gcs`` files for local ones.
+        TemplateFlow atlases, ``.annot`` or ``.gcs`` files for local ones, and
+        FreeSurfer's own ``fsaverage`` annotations for FreeSurfer ones.
 
     Raises
     ------
     ValueError
         If the source or, for a local atlas, the type is not supported.
+    FileNotFoundError
+        If FreeSurfer's ``fsaverage`` annotation of a FreeSurfer atlas is
+        missing.
     """
     atlas_src = atlas_entry["source"]
     parcels = atlas_entry["parcels"]
+
+    if atlas_src == "freesurfer":
+        # The subjects have their own annotation; FreeSurfer's fsaverage has
+        # the same color table, which is all the region table needs.
+        return tuple(
+            [fsaverage_annot(atlas_entry["fs_annot"], hemi)] for hemi in ("lh", "rh")
+        )
 
     if atlas_src == "templateflow":
         _set_templateflow_home(pipe_dict["packages"]["templateflow"]["home_dir"])
@@ -187,13 +200,42 @@ def cortical_atlas_files(atlas_entry: dict, pipe_dict: dict):
 
     else:
         raise ValueError(
-            f"Cortical atlases can come from templateflow or local, "
+            f"Cortical atlases can come from templateflow, local or freesurfer, "
             f"not {atlas_src!r}."
         )
 
     lh = sorted(filter_by_parcels(found["L"], parcels), key=natural_key)
     rh = sorted(filter_by_parcels(found["R"], parcels), key=natural_key)
     return lh, rh
+
+
+def fsaverage_annot(fs_annot: str, hemi: str) -> str:
+    """Path of a FreeSurfer annotation of the fsaverage of ``$FREESURFER_HOME``.
+
+    Parameters
+    ----------
+    fs_annot : str
+        Annotation name, such as ``aparc.a2009s``.
+    hemi : str
+        ``lh`` or ``rh``.
+
+    Raises
+    ------
+    FileNotFoundError
+        If ``FREESURFER_HOME`` is not set or the annotation is not there.
+    """
+    fs_home = os.environ.get("FREESURFER_HOME")
+    if not fs_home:
+        raise FileNotFoundError(
+            f"FREESURFER_HOME is not set: it is needed to read the regions of "
+            f"the FreeSurfer annotation {fs_annot}."
+        )
+    path = os.path.join(
+        fs_home, "subjects", "fsaverage", "label", f"{hemi}.{fs_annot}.annot"
+    )
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"FreeSurfer annotation not found: {path}")
+    return path
 
 
 def volumetric_atlas_files(atlas_entry: dict, pipe_dict: dict):

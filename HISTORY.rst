@@ -5,6 +5,17 @@ History
 Unreleased
 ----------
 
+* The Destrieux cortical parcellation (code X) works. It is the subject's own
+  ``?h.aparc.a2009s.annot``, computed by recon-all, so no template is
+  projected: the new ``native`` method copies it into the outputs. Its entry
+  in the dictionary had a type (``freesurfer``) that no version of Chimera
+  handled, so any code starting with X failed while preparing the templates.
+  The entry now has ``"source": "freesurfer"``, as the other supra-regions
+  taken from FreeSurfer's results, an ``fs_annot`` field naming the
+  annotation, and the parcel ``atlas-Destrieux2009``, so its outputs are named
+  like every other atlas's and the subject's ``aparc.a2009s`` annotation is
+  never overwritten. Without a subject (``Chimera.create_table``), the regions
+  are read from FreeSurfer's ``fsaverage``, which needs ``FREESURFER_HOME``.
 * The Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo atlases
   (codes C, F, K, M, R and V) now cite Pijnenburg et al. (2021), who
   reconstructed them as the GCS files Chimera bundles, next to the original
