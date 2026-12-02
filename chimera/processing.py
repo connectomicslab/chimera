@@ -20,7 +20,7 @@ def run_command(
     and environment variables are not expanded. Wrap the command in
     ``["bash", "-c", "..."]`` when shell expansion is needed.
 
-    Parameters:
+    Parameters
     ----------
     bash_args : list
         Command and its arguments.
@@ -31,13 +31,13 @@ def run_command(
     cont_image : str
         Container image.
 
-    Returns:
-    --------
+    Returns
+    -------
     stdout : str
         Standard output of the command.
 
-    Raises:
-    -------
+    Raises
+    ------
     RuntimeError
         If the command exits with a non-zero status. The message includes the
         command and its standard error.
@@ -63,7 +63,7 @@ def launch_fsl_first(
     """
     This function executes the FIRST subcortical parcellation.
 
-    Parameters:
+    Parameters
     ----------
     t1 : str
         T1-weighted image filename.
@@ -80,11 +80,11 @@ def launch_fsl_first(
     overwrite : bool
         Overwrite the results.
 
-    Returns:
-    --------
-
-    Raises:
+    Returns
     -------
+
+    Raises
+    ------
     RuntimeError
         If FIRST, or moving its output into place, fails.
     """

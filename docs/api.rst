@@ -28,10 +28,15 @@ The main class for creating and working with CHIMERA parcellations.
 **Main Methods:**
 
 .. automethod:: chimera.core.Chimera.prepare_templates
+   :no-index:
 .. automethod:: chimera.core.Chimera.create_table
+   :no-index:
 .. automethod:: chimera.core.Chimera.export_table
+   :no-index:
 .. automethod:: chimera.core.Chimera.build_lut_header
+   :no-index:
 .. automethod:: chimera.core.Chimera.build_parcellation
+   :no-index:
 
 Core Functions
 --------------
@@ -52,8 +57,18 @@ Functions for loading and managing parcellation configurations.
 **Key Functions:**
 
 .. autofunction:: chimera.config_manager.load_parcellations_info
+   :no-index:
 .. autofunction:: chimera.config_manager._pipeline_info
 .. autofunction:: chimera.config_manager._set_templateflow_home
+
+Atlas Files
+===========
+
+Locating the files of an atlas and matching them to its parcels.
+
+.. automodule:: chimera.atlas_files
+   :members:
+   :show-inheritance:
 
 Parcellation Tools
 ==================
@@ -68,6 +83,7 @@ Tools for creating and manipulating parcellations.
 **Key Functions:**
 
 .. autofunction:: chimera.parcellation.create_extra_regions_parc
+   :no-index:
 .. autofunction:: chimera.parcellation._mix_side_prop
 .. autofunction:: chimera.parcellation._print_availab_parcels
 
@@ -84,6 +100,7 @@ External processing tools and utilities.
 **Key Functions:**
 
 .. autofunction:: chimera.processing.launch_fsl_first
+   :no-index:
 
 Data Submodules
 ===============

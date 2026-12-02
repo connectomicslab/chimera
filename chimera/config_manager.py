@@ -57,8 +57,8 @@ def load_parcellations_info(
     supra_folder : str
         Folder containing the supraregions TSV files.
 
-    Returns:
-    --------
+    Returns
+    -------
     parc_dict : dict
         Dictionary containing the parcellation information
 
@@ -157,13 +157,13 @@ def _pipeline_info(pipe_json: str = None):
     """
     Load the JSON file containing the pipeline configuration.
 
-    Parameters:
+    Parameters
     ----------
     pipe_json : str
         JSON file containing the pipeline configuration dictionary.
 
-    Returns:
-    --------
+    Returns
+    -------
     pipe_dict : dict
         Dictionary containing the pipeline information
 
@@ -190,13 +190,13 @@ def _set_templateflow_home(tflow_home: str = "local"):
     """
     Setting up the templateflow home directory.
 
-    Parameters:
+    Parameters
     ----------
     tflow_home : str or Path
         Templatefow home directory.
 
-    Returns:
-    --------
+    Returns
+    -------
     updated_tflow_home : str
         Updated templateflow home directory.
 
