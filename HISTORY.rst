@@ -22,6 +22,14 @@ Unreleased
   ``atlas-`` prefix the others have.  ``--seg`` is now ignored for an atlas
   without segmentations, as ``--scale`` already was for one without scales,
   instead of leaving it with no parcels.
+* Removed the bundled atlases that nothing uses: the Schaefer2018,
+  Lausanne2018 and brainnetome annotations (TemplateFlow serves them), the
+  HCPMM1 and Yeo2011 GCS files (codes H and Y use the annotations) and the
+  MNI152NLin2009cAsym template, MIAL67ThalamicNuclei and SUIT volumes
+  (TemplateFlow too). The wheel goes from about 78 MB to 19 MB. A custom
+  parcellation dictionary that pointed a ``"source": "local"`` entry at one
+  of them must now use the TemplateFlow source. The figures in the README
+  now load from ``docs/``, so they also show on PyPI.
 * The bundled-atlas lookup that ``template_preparation`` and ``region_table``
   each had is now ``chimera.atlas_files``. A local volumetric atlas finds its
   T1w template by the reference space; it looked for the atlas name in the

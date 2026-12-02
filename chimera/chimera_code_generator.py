@@ -93,8 +93,8 @@ def _parse_parcel_variants(parcels: list) -> dict:
 
     Examples
     --------
-    >>> _parse_parcel_variants(["atlas-HCPMM1_seg-5p3", "atlas-HCPMM1_seg-7p1"])
-    {"seg": ["5p3", "7p1"], "scale": []}
+    >>> _parse_parcel_variants(["atlas-Yeo2011_seg-7n", "atlas-Yeo2011_seg-17n"])
+    {"seg": ["7n", "17n"], "scale": []}
 
     >>> _parse_parcel_variants(["atlas-Schaefer2018_seg-7n_scale-100",
     ...                          "atlas-Schaefer2018_seg-17n_scale-100"])

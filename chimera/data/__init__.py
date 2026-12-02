@@ -1,5 +1,5 @@
-"""Top-level package for CHIMERA: An open source framework for combining multiple parcellations."""
+"""Atlases bundled with Chimera: the ``"source": "local"`` entries of
+``config/supraregions_dictionary.json``.
 
-__author__ = """Yasser Aleman Gomez"""
-__email__ = "yasseraleman@gmail.com"
-__version__ = "0.1.0"
+Atlases that TemplateFlow serves are not bundled: Chimera downloads them.
+"""
