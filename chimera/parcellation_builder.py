@@ -37,6 +37,7 @@ import nibabel as nib
 import numpy as np
 from clabtoolkit.colorstools import ColorTableLoader
 
+from .atlas_files import parcels_in_name
 from .config_manager import _pipeline_info
 from .logs import subject_log
 from .parcellation import (
@@ -1571,20 +1572,19 @@ class ParcellationBuilder:
             ## -------- Cortical parcellation for the left hemisphere -----------
             # Creating the name for the output file
             lh_in_parc = self.parc_dict["Cortical"]["processing"]["labels"]["lh"][c]
-            at_name = [s for s in atlas_names if s in lh_in_parc]
+            at_name = "".join(parcels_in_name(lh_in_parc, atlas_names))
             lh_out_annot = os.path.join(
                 deriv_dir,
                 self.parc_dict["Cortical"]["deriv_surffold"],
                 path_cad,
                 "anat",
-                fullid + "_hemi-L" + "_" + "".join(at_name) + "_dseg.annot",
+                fullid + "_hemi-L" + "_" + at_name + "_dseg.annot",
             )
 
             ## -------- Cortical parcellation for the right hemisphere ----------
             # Creating the name for the output file
             rh_in_parc = self.parc_dict["Cortical"]["processing"]["labels"]["rh"][c]
-            at_name = [s for s in atlas_names if s in rh_in_parc]
-            at_name = "".join(at_name)
+            at_name = "".join(parcels_in_name(rh_in_parc, atlas_names))
             rh_out_annot = os.path.join(
                 deriv_dir,
                 self.parc_dict["Cortical"]["deriv_surffold"],
@@ -1798,20 +1798,20 @@ class ParcellationBuilder:
         ctx_prev_chims = cltmisc.filter_by_substring(
             prev_chims, "chimera" + chim_code[0]
         )
-        if len(ctx_prev_chims) > 0:
-            if "scale" in ent_tmp_dict.keys():
-                ctx_prev_chims = cltmisc.filter_by_substring(
-                    ctx_prev_chims, "scale-" + ent_tmp_dict["scale"]
-                )
-        if len(ctx_prev_chims) > 0:
-            if "seg" in ent_tmp_dict.keys():
-                ctx_prev_chims = cltmisc.filter_by_substring(
-                    ctx_prev_chims, "seg-" + ent_tmp_dict["seg"]
-                )
+        # Keep the ones with the same scale and segmentation. The entities are
+        # compared whole: a substring test would take scale-1000 for scale-100.
+        for key in ("scale", "seg"):
+            if key in ent_tmp_dict:
+                ctx_prev_chims = [
+                    p
+                    for p in ctx_prev_chims
+                    if cltbids.str2entity(cltmisc.get_real_basename(p)).get(key)
+                    == ent_tmp_dict[key]
+                ]
 
         prev_parc = None
         if len(ctx_prev_chims) > 0:
-            for i, prev_chim in enumerate(ctx_prev_chims):
+            for prev_chim in ctx_prev_chims:
                 base_name = cltmisc.get_real_basename(prev_chim)
                 ent_chim_dict = cltbids.str2entity(base_name)
 

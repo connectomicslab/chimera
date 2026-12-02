@@ -5,6 +5,27 @@ History
 Unreleased
 ----------
 
+* Fixed parcels being matched by substring, which confused scales whose
+  number is a prefix of another (Schaefer2018 ``scale-100`` and
+  ``scale-1000``):
+
+  - ``--scale 100`` also selected scale 1000.
+  - With every Schaefer2018 scale selected (the default), scale 1000 was
+    converted into the annotation of scale 100, so the scale-1000
+    parcellations of the three networks were never built and scale 100 was
+    built twice. 30 GIFTI files gave 27 parcellations.
+  - When reusing an earlier Chimera parcellation, one of scale 1000 could be
+    taken for scale 100.
+
+  Parcels now match whole BIDS entities (``chimera.atlas_files``). The second
+  Yeo2011 parcel of the dictionary, ``Yeo2011_seg-17n``, gets the
+  ``atlas-`` prefix the others have.  ``--seg`` is now ignored for an atlas
+  without segmentations, as ``--scale`` already was for one without scales,
+  instead of leaving it with no parcels.
+* The bundled-atlas lookup that ``template_preparation`` and ``region_table``
+  each had is now ``chimera.atlas_files``. A local volumetric atlas finds its
+  T1w template by the reference space; it looked for the atlas name in the
+  template's file name, which never matched.
 * The code generator reads the parcellation dictionary through
   ``chimera.config_manager.load_parcellation_dictionary`` instead of its own
   copy of the loader.

@@ -18,8 +18,7 @@ module-level global the original relied on.
 import logging
 import os
 
-import clabtoolkit.misctools as cltmisc
-
+from .atlas_files import filter_parcels_by_entity
 from .config_manager import load_parcellations_info
 from .parcellation_builder import ParcellationBuilder
 from .region_table import (
@@ -128,43 +127,10 @@ class Chimera:
                 if i == 0:
                     parcel_names = meth_dict["parcels"]
 
-                    # Filtering the parcellation names by the scale
-                    if scale is not None:
-                        if isinstance(scale, list):
-                            # If the scale is a list do a loop over the elements and
-                            # verify if the scale contains the string '_scale-'
-                            scale_tmp = []
-                            for sc in scale:
-                                if "_scale-" not in sc:
-                                    scale_tmp.append("_scale-" + sc)
-
-                        elif isinstance(scale, str):
-                            if "_scale-" not in scale:
-                                scale_tmp = "_scale-" + scale
-
-                        # Detect if the word scale is on any of the strings in parcel_names
-                        if [s for s in parcel_names if "scale" in s]:
-                            parcel_names = cltmisc.filter_by_substring(
-                                parcel_names, scale_tmp, bool_case=False
-                            )
-
-                    # Filtering the parcellation names by the segmentation
-                    if seg is not None:
-                        if isinstance(seg, list):
-                            # If the seg is a list do a loop over the elements and
-                            # verify if the seg contains the string '_seg-'
-                            seg_tmp = []
-                            for sc in seg:
-                                if "_seg-" not in sc:
-                                    seg_tmp.append("_seg-" + sc)
-
-                        elif isinstance(seg, str):
-                            if "_seg-" not in seg:
-                                seg_tmp = "_seg-" + seg
-
-                        parcel_names = cltmisc.filter_by_substring(
-                            parcel_names, seg_tmp, bool_case=False
-                        )
+                    parcel_names = filter_parcels_by_entity(
+                        parcel_names, "scale", scale
+                    )
+                    parcel_names = filter_parcels_by_entity(parcel_names, "seg", seg)
 
                     # Saving the new parcels names
                     meth_dict["parcels"] = parcel_names
