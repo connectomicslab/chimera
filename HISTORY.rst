@@ -37,6 +37,16 @@ Unreleased
 * The code generator reads the parcellation dictionary through
   ``chimera.config_manager.load_parcellation_dictionary`` instead of its own
   copy of the loader.
+* Tooling: the ``Makefile`` runs the project's actual tools (``make check``
+  runs what CI runs; ``setup.py``, flake8 and tox are gone); the docs no
+  longer need ``m2r2`` and build without warnings, which now fail the Read the
+  Docs build; CI builds the distributions in every pull request and fails if
+  the bundled atlases are missing from the wheel or it nears PyPI's size
+  limit; a release fails if its tag does not match the package version;
+  ``mypy`` now checks every module but ``parcellation_builder``; ruff's
+  unused-variable and ``zip(strict=)`` rules are on again; Dependabot keeps
+  the Actions up to date; issues are opened through forms.
+
 * Chimera now logs with Python's ``logging`` instead of printing.  Every
   module logs to its own logger under ``chimera`` and the library never
   configures logging (``chimera/__init__.py`` adds a ``NullHandler``), so a

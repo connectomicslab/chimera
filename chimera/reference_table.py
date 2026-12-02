@@ -278,7 +278,7 @@ def build_reference_table(
     for hemi in HEMI_ORDER:
         if ctx is not None:
             names, colors = ctx[hemi]["name"], ctx[hemi]["color"]
-            code = add([(n, c, 1.0) for n, c in zip(names, colors)], code)
+            code = add([(n, c, 1.0) for n, c in zip(names, colors, strict=True)], code)
         for sides in supra_sides:
             code = add(_side_rows(sides.get(hemi)), code)
     for sides in supra_sides:
@@ -298,7 +298,7 @@ def build_reference_table(
             for hemi in HEMI_ORDER:
                 ctx_tag, wm_tag = f"ctx-{hemi}-", f"wm-{hemi}-"
                 wm_colors = invert_colors(list(ctx[hemi]["color"]))
-                for name, color in zip(ctx[hemi]["name"], wm_colors):
+                for name, color in zip(ctx[hemi]["name"], wm_colors, strict=True):
                     wm_name = wm_tag + name[len(ctx_tag) :]
                     rows.append((ctx_code[name] + wm_offset, wm_name, color, 1.0))
 
@@ -373,7 +373,7 @@ def apply_reference_table(parc, ref: dict) -> None:
             f"Codes in the volume without a color table entry: {untabled[:10]}"
         )
 
-    remap = {old: ref_code[name] for name, old in zip(names, codes)}
+    remap = {old: ref_code[name] for name, old in zip(names, codes, strict=True)}
     if remap:
         keys = np.array(sorted(remap))
         vals = np.array([remap[k] for k in keys], dtype=parc.data.dtype)

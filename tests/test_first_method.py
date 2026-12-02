@@ -67,5 +67,7 @@ def test_first_branch_builds_sides_and_color_tables(builder, tmp_path):
 def test_first_branch_keeps_the_opacity(builder):
     builder._process_method_none(SUPRA, "R", "FIRST", "fsl-first")
 
-    opacity = dict(zip(builder.lh_supra_parc.index, builder.lh_supra_parc.opacity))
+    opacity = dict(
+        zip(builder.lh_supra_parc.index, builder.lh_supra_parc.opacity, strict=True)
+    )
     assert opacity == {10: 1.0, 11: 0.5}

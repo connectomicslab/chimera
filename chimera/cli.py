@@ -591,19 +591,16 @@ def _build_args_parser():
             parcode = parcode.ljust(n_supra, "N")
             parcodes[i] = parcode
 
-        # Checking if the code is correct
-        bool_exit = False
-
+        # Report the supra-regions whose code is not in the dictionary
         for ord, sp in enumerate(supra_reg_names):
             if parcode[ord] not in parc_dict[sp].keys() and parcode[ord] != "N":
-                bool_exit = True
                 print(
                     f"The parcellation code for the {sp} ({parcode[ord]}) is not correct."
                 )
                 _print_availab_parcels(sp)
                 print(" ")
                 print(
-                    f"The {sp} structures will not me included in the final parcellation"
+                    f"The {sp} structures will not be included in the final parcellation"
                 )
                 print(" ")
 

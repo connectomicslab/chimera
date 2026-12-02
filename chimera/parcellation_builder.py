@@ -603,12 +603,8 @@ class ParcellationBuilder:
         # Getting the information of the common atributes
         atlas_code = self.parc_dict[supra]["code"]
         atlas_str = self.parc_dict[supra]["atlas"]
-        atlas_desc = self.parc_dict[supra]["description"]
-        atlas_cita = self.parc_dict[supra]["citation"]
-        atlas_src = self.parc_dict[supra]["source"]
         atlas_ref = self.parc_dict[supra]["reference"]
         atlas_parcs = self.parc_dict[supra]["parcels"]
-        atlas_mask = self.parc_dict[supra]["mask"]
         atlas_type = self.parc_dict[supra]["type"]
 
         # Check if there is a previous parcellation for the supra-region
@@ -668,7 +664,7 @@ class ParcellationBuilder:
         prev_parc = None
         supra_pos = list(self.parc_dict.keys()).index(supra)
 
-        for i, prev_chim in enumerate(self.prev_chims):
+        for prev_chim in self.prev_chims:
             base_name = os.path.basename(prev_chim)
             ent_chim_dict = cltbids.str2entity(base_name)
             prev_chim_code = ent_chim_dict["atlas"].replace("chimera", "")
@@ -1554,9 +1550,6 @@ class ParcellationBuilder:
         prev_chims = self.prev_chims
         cont_tech_freesurfer = self.cont_tech_freesurfer
         cont_image_freesurfer = self.cont_image_freesurfer
-        t1_image = self.t1_image
-        affine = self.affine
-
         # Atributes for the cortical parcellation
         atlas_names = self.parc_dict["Cortical"]["parcels"]
 
@@ -2134,7 +2127,11 @@ class ParcellationBuilder:
         if self.extra_parc is None:
             return
         tmp_extra = copy.deepcopy(self.extra_parc)
-        drop = [c for n, c in zip(tmp_extra.name, tmp_extra.index) if n in exclude]
+        drop = [
+            c
+            for n, c in zip(tmp_extra.name, tmp_extra.index, strict=True)
+            if n in exclude
+        ]
         tmp_extra.data[np.isin(tmp_extra.data, drop)] = 0
 
         # Detecting if there is region overlap and removing it

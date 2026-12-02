@@ -613,7 +613,7 @@ def validate_code(data: dict, code_str: str) -> dict:
         sys.exit(1)
 
     code = {}
-    for region, key in zip(regions, code_str):
+    for region, key in zip(regions, code_str, strict=True):
         valid = set(data[region].keys()) | {NONE_KEY}
         if key not in valid:
             print(
