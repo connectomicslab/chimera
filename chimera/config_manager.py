@@ -80,7 +80,7 @@ def load_parcellations_info(
                 "Please, provide a valid folder containing the supraregions TSV files."
             )
 
-    supra_dict = {}
+    supra_dict: dict = {}
     for spr in spr_files:
         spr_name = os.path.basename(spr).split(".")[0]
         temp_df = pd.read_csv(spr, sep="\t")
@@ -153,7 +153,7 @@ def load_parcellations_info(
 
 
 # Loading the JSON file containing the available parcellations
-def _pipeline_info(pipe_json: str = None):
+def _pipeline_info(pipe_json: str | None = None):
     """
     Load the JSON file containing the pipeline configuration.
 
@@ -186,7 +186,7 @@ def _pipeline_info(pipe_json: str = None):
     return pipe_dict
 
 
-def _set_templateflow_home(tflow_home: str = "local"):
+def _set_templateflow_home(tflow_home: str | Path = "local") -> str | None:
     """
     Setting up the templateflow home directory.
 
@@ -203,24 +203,16 @@ def _set_templateflow_home(tflow_home: str = "local"):
     """
 
     orig_tflow_home = os.getenv("TEMPLATEFLOW_HOME")
-    if tflow_home != "local":
-        tflow_home = Path(tflow_home)
-        tflow_home.mkdir(parents=True, exist_ok=True)
+    if tflow_home == "local":
+        return orig_tflow_home
 
-        if orig_tflow_home is None:
-            if tflow_home.is_dir():
-                updated_tflow_home = str(tflow_home)
-                os.environ["TEMPLATEFLOW_HOME"] = updated_tflow_home
-        else:
-            if not os.path.samefile(orig_tflow_home, tflow_home):
-                if tflow_home.is_dir():
-                    updated_tflow_home = str(tflow_home)
-                    os.environ["TEMPLATEFLOW_HOME"] = updated_tflow_home
-                else:
-                    updated_tflow_home = orig_tflow_home
-            else:
-                updated_tflow_home = orig_tflow_home
-    else:
-        updated_tflow_home = orig_tflow_home
-
-    return updated_tflow_home
+    home = Path(tflow_home)
+    home.mkdir(parents=True, exist_ok=True)
+    if (
+        orig_tflow_home is None
+        or not os.path.exists(orig_tflow_home)
+        or not os.path.samefile(orig_tflow_home, home)
+    ):
+        os.environ["TEMPLATEFLOW_HOME"] = str(home)
+        return str(home)
+    return orig_tflow_home

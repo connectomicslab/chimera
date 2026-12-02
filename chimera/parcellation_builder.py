@@ -158,12 +158,12 @@ class ParcellationBuilder:
         chim,
         t1: str,
         bids_dir: str,
-        deriv_dir: str = None,
-        fssubj_dir: str = None,
-        growwm: str | int | list = None,
+        deriv_dir: str | None = None,
+        fssubj_dir: str | None = None,
+        growwm: str | int | list | None = None,
         bool_mixwm: bool = False,
         overwrite: bool = False,
-        pipe_dict: dict = None,
+        pipe_dict: dict | None = None,
         write_log: bool = False,
     ):
         self.chim = chim

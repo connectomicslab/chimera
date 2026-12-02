@@ -28,7 +28,7 @@ def build_region_table(
     chim,
     wm_index_offset: int = 3000,
     reg2rem: list | str | None = None,
-    pipe_dict: dict = None,
+    pipe_dict: dict | None = None,
     gyral_wm: bool | None = None,
 ):
     """Create the table of regions produced by the Chimera parcellation.

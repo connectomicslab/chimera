@@ -442,10 +442,10 @@ def _build_args_parser():
                 )
             )
 
-            deriv_dir = Path(os.path.join(bids_dir, "derivatives"))
-            deriv_dir.mkdir(parents=True, exist_ok=True)
+            deriv_path = Path(bids_dir, "derivatives")
+            deriv_path.mkdir(parents=True, exist_ok=True)
 
-            deriv_dirs.append(str(deriv_dir))
+            deriv_dirs.append(str(deriv_path))
 
     else:
         deriv_dirs = args.derivdir[0].split(sep=",")
@@ -472,19 +472,17 @@ def _build_args_parser():
                 )
             )
 
-            deriv_dir = Path(deriv_dirs[0])
+            deriv_path = Path(deriv_dirs[0])
 
             # Create the folder if it does not exist
-            deriv_dir.mkdir(parents=True, exist_ok=True)
+            deriv_path.mkdir(parents=True, exist_ok=True)
 
             # Create a list of the same length as the number of BIDs directories
-            deriv_dirs = [str(deriv_dir) for i in range(len(bids_dirs))]
+            deriv_dirs = [str(deriv_path)] * len(bids_dirs)
         else:
-            for deriv_dir in deriv_dirs:
-                deriv_dir = Path(deriv_dir)
-
+            for d in deriv_dirs:
                 # Create the folder if it does not exist
-                deriv_dir.mkdir(parents=True, exist_ok=True)
+                Path(d).mkdir(parents=True, exist_ok=True)
     print("\n")
     if args.freesurferdir is None:
 
@@ -516,9 +514,8 @@ def _build_args_parser():
                 )
             )
 
-            fssubj_dir = Path(os.environ["SUBJECTS_DIR"])
-            fssubj_dir.mkdir(parents=True, exist_ok=True)
-            fssubj_dirs = [str(fssubj_dir) for i in range(len(deriv_dirs))]
+            Path(os.environ["SUBJECTS_DIR"]).mkdir(parents=True, exist_ok=True)
+            fssubj_dirs = [os.environ["SUBJECTS_DIR"]] * len(deriv_dirs)
 
         else:
             print(
@@ -578,11 +575,9 @@ def _build_args_parser():
             # Create a list of the same length as the number of BIDs directories
             fssubj_dirs = [str(fssubj_dir) for i in range(len(deriv_dirs))]
         else:
-            for fssubj_dir in fssubj_dirs:
-                fssubj_dir = Path(fssubj_dir)
-
+            for d in fssubj_dirs:
                 # Create the folder if it does not exist
-                fssubj_dir.mkdir(parents=True, exist_ok=True)
+                Path(d).mkdir(parents=True, exist_ok=True)
 
     parcodes = args.parcodes[0].split(sep=",")
     parc_dict, supra_dict = load_parcellations_info()
@@ -639,8 +634,8 @@ def chimera_parcellation(
     deriv_dir: str,
     fssubj_dir: str,
     code_dict: dict,
-    t1s2run_file: str = None,
-    growwm: list = None,
+    t1s2run_file: str | None = None,
+    growwm: list | None = None,
     mixwm: bool = False,
     nthreads: int = 1,
     console: Console | None = None,
@@ -738,7 +733,7 @@ def chimera_parcellation(
     n_subj = len(t1s)
 
     # Subjects that failed, across every Chimera code
-    all_failed = []
+    all_failed: list = []
 
     logger.info("%s: %d T1w image(s) to process", bids_dir, len(t1s))
 
@@ -765,7 +760,7 @@ def chimera_parcellation(
 
             # Completed subjects
             n_comp = 0
-            failed = []
+            failed: list[tuple[str, BaseException]] = []
 
             pb.update(
                 task_id=pb2,
@@ -801,8 +796,8 @@ def chimera_parcellation(
                             mixwm,
                             write_log=True,
                         )
-                    except Exception as exc:
-                        failed.append((t1, exc))
+                    except Exception as err:
+                        failed.append((t1, err))
 
             else:
                 start_time = time.perf_counter()
@@ -842,9 +837,9 @@ def chimera_parcellation(
                 # complete. Collect and report any subjects that failed instead of
                 # silently swallowing the exception.
                 for future, t1 in future2t1.items():
-                    exc = future.exception()
-                    if exc is not None:
-                        failed.append((t1, exc))
+                    future_err = future.exception()
+                    if future_err is not None:
+                        failed.append((t1, future_err))
 
                 elapsed_time = time.perf_counter() - start_time
                 logger.info(
@@ -854,12 +849,12 @@ def chimera_parcellation(
                     elapsed_time,
                 )
 
-            for t1, exc in failed:
+            for t1, error in failed:
                 logger.error(
-                    "Chimera %s: %s failed: %s", chim_code, os.path.basename(t1), exc
+                    "Chimera %s: %s failed: %s", chim_code, os.path.basename(t1), error
                 )
 
-            all_failed.extend((chim_code, t1, exc) for t1, exc in failed)
+            all_failed.extend((chim_code, t1, error) for t1, error in failed)
 
     return all_failed
 

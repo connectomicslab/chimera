@@ -62,11 +62,11 @@ class Chimera:
     def __init__(
         self,
         parc_code: str,
-        scale: str | list = None,
-        seg: str | list = None,
-        parc_dict_file: str = None,
-        supra_folder: str = None,
-        pipe_dict: dict = None,
+        scale: str | list | None = None,
+        seg: str | list | None = None,
+        parc_dict_file: str | None = None,
+        supra_folder: str | None = None,
+        pipe_dict: dict | None = None,
     ):
         """Initialize the Chimera class.
 
@@ -117,7 +117,7 @@ class Chimera:
             if parc_code[i] in self.parc_dict[supra_names[i]].keys():
 
                 # Defining the dictionary for the method
-                meth_dict = {}
+                meth_dict: dict = {}
                 meth_dict["code"] = parc_code[i]  # Add the parcellation code
 
                 # Append the information of the parcellation using that method
@@ -155,7 +155,7 @@ class Chimera:
         # Table of regions, filled by create_table
         self.regtable: dict = {}
 
-    def prepare_templates(self, fssubj_dir: str = None):
+    def prepare_templates(self, fssubj_dir: str | None = None):
         """Prepare the templates for the Chimera parcellation.
 
         See :func:`chimera.template_preparation.prepare_templates`.
@@ -180,7 +180,7 @@ class Chimera:
             gyral_wm=gyral_wm,
         )
 
-    def export_table(self, out_basename: str = None, format: list | str = "tsv"):
+    def export_table(self, out_basename: str | None = None, format: list | str = "tsv"):
         """Export the table of regions to a TSV or a LUT file.
 
         See :func:`chimera.region_table.export_table`.
@@ -198,9 +198,9 @@ class Chimera:
         self,
         t1: str,
         bids_dir: str,
-        deriv_dir: str = None,
-        fssubj_dir: str = None,
-        growwm: str | int = None,
+        deriv_dir: str | None = None,
+        fssubj_dir: str | None = None,
+        growwm: str | int | list | None = None,
         bool_mixwm: bool = False,
         overwrite: bool = False,
         write_log: bool = False,

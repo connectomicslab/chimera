@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def run_command(
-    bash_args: list, cont_tech: str = "local", cont_image: str = None
+    bash_args: list, cont_tech: str = "local", cont_image: str | None = None
 ) -> str:
     """
     Run a command locally or inside a container and return its standard output.
@@ -57,7 +57,7 @@ def launch_fsl_first(
     t1: str,
     first_parc: str,
     cont_tech: str = "local",
-    cont_image: str = None,
+    cont_image: str | None = None,
     overwrite=False,
 ):
     """
