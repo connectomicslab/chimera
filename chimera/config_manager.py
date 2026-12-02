@@ -6,13 +6,50 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+_CHIM_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Loading the JSON file containing the available parcellations
-def load_parcellations_info(parc_json: str = None, supra_folder: str = None):
+
+def load_parcellation_dictionary(parc_json: str | None = None) -> dict:
+    """
+    Load the parcellation dictionary: the atlases available for every supra-region.
+
+    Parameters
+    ----------
+    parc_json : str, optional
+        JSON file containing the parcellation dictionary. Default is the one
+        bundled with Chimera, ``config/supraregions_dictionary.json``.
+
+    Returns
+    -------
+    dict
+        The parcellation dictionary.
+
+    Raises
+    ------
+    ValueError
+        If ``parc_json`` is not a file.
+    json.JSONDecodeError
+        If the file is not valid JSON.
+    """
+    if parc_json is None:
+        parc_json = os.path.join(_CHIM_DIR, "config", "supraregions_dictionary.json")
+    elif not os.path.isfile(parc_json):
+        raise ValueError(
+            "Please, provide a valid JSON file containing the parcellation "
+            f"dictionary: {parc_json} does not exist."
+        )
+
+    with open(parc_json, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def load_parcellations_info(
+    parc_json: str | None = None, supra_folder: str | None = None
+):
     """
     Load the JSON file containing the available parcellations
 
-    Parameters:
+    Parameters
     ----------
     parc_json : str
         JSON file containing the parcellation dictionary.
@@ -29,19 +66,8 @@ def load_parcellations_info(parc_json: str = None, supra_folder: str = None):
         Dictionary containing the supraregions information
 
     """
-    chim_dir = os.path.dirname(os.path.abspath(__file__))
-
-    # Get the absolute of this file
-    if parc_json is None:
-        parc_json = os.path.join(chim_dir, "config", "supraregions_dictionary.json")
-    else:
-        if not os.path.isfile(parc_json):
-            raise ValueError(
-                "Please, provide a valid JSON file containing the parcellation dictionary."
-            )
-
-    with open(parc_json) as f:
-        parc_dict = json.load(f)
+    chim_dir = _CHIM_DIR
+    parc_dict = load_parcellation_dictionary(parc_json)
 
     # Read all the tsv files
     if supra_folder is None:

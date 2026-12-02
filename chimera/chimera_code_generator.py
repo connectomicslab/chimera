@@ -29,7 +29,6 @@ Usage
 
 import argparse
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -38,6 +37,8 @@ from pathlib import Path
 # Terminal colours
 # ---------------------------------------------------------------------------
 from clabtoolkit.colorstools import bcolors
+
+from chimera.config_manager import load_parcellation_dictionary
 
 
 def _c(color: str, text: str) -> str:
@@ -52,12 +53,13 @@ def _c(color: str, text: str) -> str:
 
 def load_parcellations_info(parc_dict_file: str | None = None) -> dict:
     """
-    Load the parcellation configuration from a JSON file.
+    Load the parcellation dictionary, exiting with a message if it cannot be read.
 
     Parameters
     ----------
-    parc_dict_file : str
-        Path to the JSON configuration file.
+    parc_dict_file : str, optional
+        Path to the JSON configuration file. Default is the dictionary bundled
+        with Chimera.
 
     Returns
     -------
@@ -69,25 +71,11 @@ def load_parcellations_info(parc_dict_file: str | None = None) -> dict:
     SystemExit
         If the file cannot be found or parsed.
     """
-
-    # Detecting the base directory
-    chim_dir = os.path.dirname(os.path.abspath(__file__))
-
-    if parc_dict_file is not None:
-        if not os.path.isfile(parc_dict_file):
-            raise ValueError("The parcellation dictionary file does not exist")
-    else:
-        parc_dict_file = os.path.join(
-            chim_dir, "config", "supraregions_dictionary.json"
-        )
-
-    path = Path(parc_dict_file)
-    if not path.is_file():
+    try:
+        return load_parcellation_dictionary(parc_dict_file)
+    except ValueError:
         print(_c(bcolors.OKRED, f"Error: file not found -> {parc_dict_file}"))
         sys.exit(1)
-    try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
     except json.JSONDecodeError as exc:
         print(_c(bcolors.OKRED, f"Error: could not parse JSON -> {exc}"))
         sys.exit(1)

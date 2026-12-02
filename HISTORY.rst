@@ -5,6 +5,9 @@ History
 Unreleased
 ----------
 
+* The code generator reads the parcellation dictionary through
+  ``chimera.config_manager.load_parcellation_dictionary`` instead of its own
+  copy of the loader.
 * Chimera now logs with Python's ``logging`` instead of printing.  Every
   module logs to its own logger under ``chimera`` and the library never
   configures logging (``chimera/__init__.py`` adds a ``NullHandler``), so a
