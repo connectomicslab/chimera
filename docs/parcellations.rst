@@ -34,28 +34,28 @@ The first character of the parcellation code selects the cortical parcellation m
      - Fan et al, 2016
    * - C
      - Campbell
-     - Campbell, 1905
+     - Campbell, 1905 [#pijnenburg]_
      - D
      - Desikan-Killiany
      - Desikan et al, 2006
    * - F
      - Flechsig
-     - Flechsig, 1920
+     - Flechsig, 1920 [#pijnenburg]_
      - H
      - HCP-MMP1
      - Glasser et al, 2016
    * - K
      - Kleist
-     - Kleist, 1934
+     - Kleist, 1934 [#pijnenburg]_
      - L
      - Lausanne
      - Symmetric version of Cammoun et al, 2012
    * - M
      - Smith
-     - Smith et al, 1907
+     - Smith et al, 1907 [#pijnenburg]_
      - R
-     - Broadmann
-     - Broadmann, 1909
+     - Brodmann
+     - Brodmann, 1909 [#pijnenburg]_
    * - S
      - Schaefer
      - Schaefer et al, 2018
@@ -64,7 +64,7 @@ The first character of the parcellation code selects the cortical parcellation m
      - Klein and Tourville, 2012
    * - V
      - vonEconomo
-     - von Economo and Koskinas, 1925
+     - von Economo and Koskinas, 1925 [#pijnenburg]_
      - X
      - Destrieux
      - Destrieux et al, 2009
@@ -74,6 +74,25 @@ The first character of the parcellation code selects the cortical parcellation m
      -
      -
      -
+
+.. [#pijnenburg] Reconstructed in fsaverage space and distributed as FreeSurfer
+   GCS files by Pijnenburg R, Scholtens LH, Ardesch DJ, de Lange SC, Wei Y,
+   van den Heuvel MP. Myelo- and cytoarchitectonic microstructural and
+   functional human cortical atlases reconstructed in common MRI space.
+   *NeuroImage* 239:118274 (2021).
+   `doi:10.1016/j.neuroimage.2021.118274
+   <https://doi.org/10.1016/j.neuroimage.2021.118274>`_.
+   Please cite this paper together with the original atlas.
+
+.. note::
+
+   The six atlases of Pijnenburg et al. (codes C, F, K, M, R and V) are
+   licensed under `CC BY-NC-SA 4.0
+   <https://creativecommons.org/licenses/by-nc-sa/4.0/>`_, not under Chimera's
+   Apache 2.0 license: they may not be used for commercial purposes, and
+   anything built from them must be shared under the same license. The
+   complete atlas packages, with volumetric versions and color tables, are
+   available from the `Connectome Lab <https://www.connectomelab.nl/>`_.
 
 2. Subcortical (Supra-region: Subcortical)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

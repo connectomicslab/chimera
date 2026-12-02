@@ -77,7 +77,10 @@ jobs:
         import glob, os, sys, zipfile
         wheel = glob.glob("dist/*.whl")[0]
         names = zipfile.ZipFile(wheel).namelist()
-        for pattern in (".gcs", ".annot", "supraregions_dictionary.json"):
+        # gcs_atlases/README.md carries the CC BY-NC-SA 4.0 license and the
+        # citation of the GCS atlases, so it must ship with them.
+        for pattern in (".gcs", ".annot", "supraregions_dictionary.json",
+                        "gcs_atlases/README.md"):
             if not any(n.endswith(pattern) for n in names):
                 sys.exit(f"{wheel} has no {pattern} file")
         for f in glob.glob("dist/*"):

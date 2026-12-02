@@ -11,7 +11,10 @@ readme = "README.md"
 authors = [
     {name = "Yasser Aleman Gomez", email = "yasseraleman@protonmail.com"}
 ]
-license = "Apache-2.0"
+# The code is Apache-2.0. The Campbell, Flechsig, Kleist, Smith, Brodmann and
+# von Economo GCS atlases bundled in chimera/data/gcs_atlases are CC BY-NC-SA
+# 4.0 (Pijnenburg et al., 2021); see the README in that folder.
+license = "Apache-2.0 AND CC-BY-NC-SA-4.0"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",

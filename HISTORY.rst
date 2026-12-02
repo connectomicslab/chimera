@@ -5,6 +5,17 @@ History
 Unreleased
 ----------
 
+* The Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo atlases
+  (codes C, F, K, M, R and V) now cite Pijnenburg et al. (2021), who
+  reconstructed them as the GCS files Chimera bundles, next to the original
+  atlas: in the dictionary's ``citation`` field, and so in the header of every
+  LUT file Chimera writes, in the README and in the documentation.
+  ``chimera/data/gcs_atlases/README.md`` gives the full reference and states
+  their license, CC BY-NC-SA 4.0 (non-commercial), which differs from
+  Chimera's Apache 2.0; the package's license is now declared as
+  ``Apache-2.0 AND CC-BY-NC-SA-4.0``. Brodmann's name is now spelled correctly in the
+  dictionary's name, description and citation; the atlas identifier and file
+  names keep ``Broadmann1909``, so codes and output names do not change.
 * Fixed parcels being matched by substring, which confused scales whose
   number is a prefix of another (Schaefer2018 ``scale-100`` and
   ``scale-1000``):

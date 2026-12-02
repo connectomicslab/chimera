@@ -209,13 +209,23 @@ Example of **t1s.txt** file
 | Code | Name       | Citation                       | Code | Name                       | Citation                                 |
 | ---- | ---------- | ------------------------------ | ---- | -------------------------- | ---------------------------------------- |
 | `A`  | AALv2      | Rolls et al, 2015              | `B`  | Brainnetome                | Fan et al, 2016                          |
-| `C`  | Campbell   | Campbell, 1905                 | `D`  | Desikan-Killiany           | Desikan et al, 2006                      |
-| `F`  | Flechsig   | Flechsig, 1920                 | `H`  | HCP-MMP1                   | Glasser et al, 2016                      |
-| `K`  | Kleist     | Kleist, 1934                   | `L`  | Lausanne                   | Symmetric version of Cammoun et al, 2012 |
-| `M`  | Smith      | Smith et al, 1907              | `R`  | Broadmann                  | Broadmann, 1909                          |
+| `C`  | Campbell   | Campbell, 1905 ¹               | `D`  | Desikan-Killiany           | Desikan et al, 2006                      |
+| `F`  | Flechsig   | Flechsig, 1920 ¹               | `H`  | HCP-MMP1                   | Glasser et al, 2016                      |
+| `K`  | Kleist     | Kleist, 1934 ¹                 | `L`  | Lausanne                   | Symmetric version of Cammoun et al, 2012 |
+| `M`  | Smith      | Smith et al, 1907 ¹            | `R`  | Brodmann                   | Brodmann, 1909 ¹                         |
 | `S`  | Schaefer   | Schaefer et al, 2018           | `T`  | Desikan-Killiany-Tourville | Klein and Tourville, 2012                |
-| `V`  | vonEconomo | von Economo and Koskinas, 1925 | `X`  | Destrieux                  | Destrieux et al, 2009                    |
+| `V`  | vonEconomo | von Economo and Koskinas, 1925 ¹   | `X`  | Destrieux                  | Destrieux et al, 2009                    |
 | `Y`  | Yeo        | Yeo et al, 2011                |      |                            |                                          |
+
+¹ Reconstructed in fsaverage space and distributed as FreeSurfer GCS files
+by Pijnenburg R, Scholtens LH, Ardesch DJ, de Lange SC, Wei Y, van den Heuvel MP.
+Myelo- and cytoarchitectonic microstructural and functional human cortical
+atlases reconstructed in common MRI space. _NeuroImage_ 239:118274 (2021).
+<https://doi.org/10.1016/j.neuroimage.2021.118274>. Please cite this paper
+together with the original atlas. These six atlases are licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+(non-commercial use only); the complete packages are available from the
+[Connectome Lab](https://www.connectomelab.nl/).
 
 #### 2. Subcortical (Supra-region: Subcortical)
 
@@ -296,6 +306,13 @@ connectivity matrices (Figure 2B).
 ## License
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+
+Chimera's code is licensed under Apache 2.0. The atlases it bundles keep their
+own licenses: the Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo
+GCS files (codes `C`, `F`, `K`, `M`, `R` and `V`) are licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which
+does not allow commercial use (see
+[`chimera/data/gcs_atlases/README.md`](https://github.com/connectomicslab/chimera/blob/main/chimera/data/gcs_atlases/README.md)).
 
 [FreeSurfer (version>7.2.0)]: https://surfer.nmr.mgh.harvard.edu/
 [FSL]: https://fsl.fmrib.ox.ac.uk/fsl/fslwiki
