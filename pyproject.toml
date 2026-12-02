@@ -45,6 +45,8 @@ dev = [
     "ruff>=0.0.200",
     "mypy>=0.900",
     "pre-commit>=2.15",
+    "build>=1.0",
+    "twine>=5.0",
 ]
 docs = [
     "sphinx==8.2.3",

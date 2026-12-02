@@ -43,28 +43,49 @@ jobs:
         mypy chimera
 
     - name: Test with pytest
-      shell: bash
       run: |
-        set +e
         pytest tests/ -v --cov=chimera --cov-report=xml
-        status=$?
-        # TODO: remove once tests/ contains real tests. Exit code 5 is
-        # pytest's "no tests collected", which is the current state of the
-        # stub suite; any other non-zero status is a genuine failure.
-        if [ "$status" -eq 5 ]; then
-          echo "::warning::No tests collected - tests/ is still a stub."
-          exit 0
-        fi
-        exit $status
 
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v5
       with:
         files: ./coverage.xml
         # No CODECOV_TOKEN is configured, so uploads are tokenless and can be
-        # rate-limited. A flaky upload must not fail an otherwise green run,
-        # and with no tests there may be no coverage.xml to upload at all.
+        # rate-limited. A flaky upload must not fail an otherwise green run.
         fail_ci_if_error: false
+
+  package:
+    # Builds the distributions the release workflow would upload, so a broken
+    # README, missing package data or an oversized wheel shows up in the pull
+    # request rather than when a tag is pushed.
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Build
+      run: |
+        python -m pip install --upgrade pip build twine
+        python -m build
+        python -m twine check --strict dist/*
+    - name: Check the package data and size
+      run: |
+        # The bundled atlases must be in the wheel, and every file must stay
+        # under PyPI's default 100 MB upload limit (80 MB leaves headroom).
+        python - <<'PY'
+        import glob, os, sys, zipfile
+        wheel = glob.glob("dist/*.whl")[0]
+        names = zipfile.ZipFile(wheel).namelist()
+        for pattern in (".gcs", ".annot", "supraregions_dictionary.json"):
+            if not any(n.endswith(pattern) for n in names):
+                sys.exit(f"{wheel} has no {pattern} file")
+        for f in glob.glob("dist/*"):
+            mb = os.path.getsize(f) / 1e6
+            print(f"{f}: {mb:.1f} MB")
+            if mb > 80:
+                sys.exit(f"{f} is {mb:.1f} MB, close to PyPI's 100 MB limit")
+        PY
 
   pre-commit:
     runs-on: ubuntu-latest

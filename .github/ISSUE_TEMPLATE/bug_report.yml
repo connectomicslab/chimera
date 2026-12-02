@@ -1,0 +1,54 @@
+name: Bug report
+description: Chimera failed, or produced a parcellation that looks wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The log Chimera writes next to each
+        parcellation (`<id>_atlas-chimera<code>.log`) usually shows what went
+        wrong; please attach it.
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The full command you ran, or the Python call.
+      placeholder: chimera -b /data/bids -d /data/derivatives -p HFIIIISIFN -s 400
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead. Paste the traceback if there was one.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: chimera-version
+    attributes:
+      label: Chimera version
+      description: "`python -c 'import chimera; print(chimera.__version__)'`"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How Chimera runs
+      options:
+        - pip / conda install
+        - Docker image
+        - Apptainer / Singularity image
+        - From a git checkout
+    validations:
+      required: true
+  - type: input
+    id: tools
+    attributes:
+      label: FreeSurfer, FSL and ANTs versions
+      placeholder: FreeSurfer 7.4.1, FSL 6.0.7, ANTs 2.5.3
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and Python version
+      placeholder: Ubuntu 24.04, Python 3.12

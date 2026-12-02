@@ -1,0 +1,16 @@
+name: Feature or atlas request
+description: Suggest a new atlas, method or option.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: request
+    attributes:
+      label: What you would like
+      description: For an atlas, give its name, reference space and where it can be downloaded.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What it would let you do.
