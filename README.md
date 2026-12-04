@@ -1,5 +1,11 @@
 # **CHIMERA**: An open source framework for combining multiple parcellations
 
+[![CI](https://github.com/connectomicslab/chimera/actions/workflows/ci.yml/badge.svg)](https://github.com/connectomicslab/chimera/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/connectomicslab/chimera/branch/main/graph/badge.svg)](https://codecov.io/gh/connectomicslab/chimera)
+[![PyPI version](https://img.shields.io/pypi/v/chimera-brainparcellation.svg)](https://pypi.org/project/chimera-brainparcellation/)
+[![Documentation Status](https://app.readthedocs.org/projects/chimera-brainparcellation/badge/?version=latest)](https://chimera-brainparcellation.readthedocs.io/en/latest/)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+
 <p align="justify">
 Creating multi-source parcellations of the human brain is a fundamental task at several steps of the MRI analysis research workflow. <b>Chimera</b> facilitates this otherwise difficult operation with an intuitive and flexible interface for humans and machines, thereby assisting in the construction of sophisticated and more reliable processing pipelines.
 This repository contains the source code and atlases needed by <b>Chimera</b>.

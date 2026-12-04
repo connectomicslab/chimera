@@ -47,11 +47,15 @@ jobs:
         pytest tests/ -v --cov=chimera --cov-report=xml
 
     - name: Upload coverage to Codecov
+      # One report is enough: the matrix runs the same tests, and six uploads of
+      # the same commit only make the Codecov report slower to settle.
+      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
       uses: codecov/codecov-action@v5
       with:
+        token: ${{ secrets.CODECOV_TOKEN }}
         files: ./coverage.xml
-        # No CODECOV_TOKEN is configured, so uploads are tokenless and can be
-        # rate-limited. A flaky upload must not fail an otherwise green run.
+        flags: unittests
+        # A Codecov outage must not fail an otherwise green run.
         fail_ci_if_error: false
 
   package:

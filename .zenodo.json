@@ -1,0 +1,27 @@
+{
+  "title": "CHIMERA: An open source framework for combining multiple parcellations of the human brain",
+  "upload_type": "software",
+  "description": "<p>CHIMERA is an open source framework for combining multiple parcellations of the human brain. A ten-character code selects one parcellation source for each of ten supra-regions (cortex, subcortical structures, thalamus, amygdala, hippocampus, hypothalamus, cerebellum, brainstem, gyral white matter and white matter), and CHIMERA fuses them into a single volumetric parcellation per subject, with its table of labels, names and colors.</p><p>The code is released under the Apache License 2.0. The Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo GCS atlases bundled in chimera/data/gcs_atlases are CC BY-NC-SA 4.0 (Pijnenburg et al., 2021, https://doi.org/10.1016/j.neuroimage.2021.118274); see the README in that folder.</p><p>Documentation: <a href=\"https://chimera-brainparcellation.readthedocs.io\">https://chimera-brainparcellation.readthedocs.io</a></p>",
+  "creators": [
+    {
+      "name": "Alemán-Gómez, Yasser",
+      "orcid": "0000-0001-6067-8639",
+      "affiliation": "Connectomics Lab, Radiology Department, CHUV – Lausanne University Hospital"
+    }
+  ],
+  "license": "Apache-2.0",
+  "keywords": ["neuroimaging", "parcellation", "brain atlas", "freesurfer", "bids", "connectomics"],
+  "access_right": "open",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/connectomicslab/chimera",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.1016/j.neuroimage.2021.118274",
+      "relation": "requires",
+      "scheme": "doi"
+    }
+  ]
+}

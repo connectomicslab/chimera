@@ -164,6 +164,20 @@ testpaths = [
     "tests",
 ]
 
+[tool.coverage.run]
+source = ["chimera"]
+omit = [
+    "chimera/__main__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]
+
 [tool.bumpversion]
 current_version = "0.4.1"
 commit = true
@@ -178,3 +192,8 @@ replace = "version = \"{new_version}\""
 filename = "chimera/__init__.py"
 search = "__version__ = \"{current_version}\""
 replace = "__version__ = \"{new_version}\""
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+search = "version: {current_version}"
+replace = "version: {new_version}"
