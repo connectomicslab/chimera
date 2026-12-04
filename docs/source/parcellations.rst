@@ -294,7 +294,7 @@ Example Parcellation Codes
 
 Here are some example codes and their meanings:
 
-**LFMIIIFIF** (Recommended default):
+**LFMIIISIFF** (Recommended default):
   - L: Lausanne multiscale cortical parcellation
   - F: FreeSurfer subcortical structures
   - M: MIAL thalamic nuclei
@@ -306,13 +306,13 @@ Here are some example codes and their meanings:
   - F: Cortical-based gyral white matter
   - F: FreeSurfer white matter
 
-**HFIIIIFIF** (High-resolution cortical):
+**HFIIIISIFF** (High-resolution cortical):
   - H: HCP-MMP1 high-resolution cortical (360 regions)
   - F: FreeSurfer subcortical structures
   - I: FreeSurfer thalamic nuclei
   - (rest same as above)
 
-**SFMIIIFIF** (Schaefer cortical):
+**SFMIIISIFF** (Schaefer cortical):
   - S: Schaefer cortical parcellation (customizable scale)
   - F: FreeSurfer subcortical structures
   - M: MIAL thalamic nuclei
@@ -331,4 +331,4 @@ To use a specific parcellation code:
 
 .. code-block:: bash
 
-    chimera -b /path/to/bids -d /path/to/derivatives -p DFMIIIFIF
+    chimera -b /path/to/bids -d /path/to/derivatives -p DFMIIIFIFF

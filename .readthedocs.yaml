@@ -13,7 +13,7 @@ build:
 # Build documentation with Sphinx
 sphinx:
   builder: html
-  configuration: docs/conf.py
+  configuration: docs/source/conf.py
   fail_on_warning: true
 
 # Optionally build your docs in additional formats such as PDF and ePub
@@ -26,6 +26,9 @@ formats:
 # See https://docs.readthedocs.io/en/stable/guides/reproducible-builds.html
 python:
   install:
+    # The docs extra of pyproject.toml pins Sphinx and the theme; installing
+    # the package pulls in every runtime dependency autodoc needs.
     - method: pip
       path: .
-    - requirements: docs/requirements.txt
+      extra_requirements:
+        - docs

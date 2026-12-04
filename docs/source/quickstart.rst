@@ -26,7 +26,7 @@ Here's a simple example of how to create a CHIMERA parcellation:
 
     # Create a CHIMERA instance with a parcellation code
     # Each character represents a supra-region parcellation choice
-    parc_code = "DFMIIIFIF"  # 10-character code for all supra-regions
+    parc_code = "DFMIIIFIFF"  # 10-character code for all supra-regions
 
     chimera_obj = Chimera(parc_code=parc_code)
 
@@ -46,13 +46,13 @@ CHIMERA can also be used from the command line:
 .. code-block:: bash
 
     # Basic usage
-    chimera -b /path/to/bids -d /path/to/derivatives -p DFMIIIFIF
+    chimera -b /path/to/bids -d /path/to/derivatives -p DFMIIIFIFF
 
     # Multiple parcellation codes
-    chimera -b /path/to/bids -d /path/to/derivatives -p DFMIIIFIF,SFMIIIFIF
+    chimera -b /path/to/bids -d /path/to/derivatives -p DFMIIIFIFF,SFMIIIFIFF
 
     # Specific subjects
-    chimera -b /path/to/bids -d /path/to/derivatives -p DFMIIIFIF -ids sub-001,sub-002
+    chimera -b /path/to/bids -d /path/to/derivatives -p DFMIIIFIFF -ids sub-001,sub-002
 
 Understanding Parcellation Codes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -71,8 +71,8 @@ CHIMERA uses 10-character codes where each character represents the parcellation
 10. **Position 10**: White Matter parcellation (F, J)
 
 Example codes:
-- ``DFMIIIFIF``: Desikan-Killiany cortical + FreeSurfer subcortical + MIAL thalamus + ...
-- ``HFIIIIFIF``: HCP-MMP1 cortical + FreeSurfer subcortical + ...
+- ``DFMIIIFIFF``: Desikan-Killiany cortical + FreeSurfer subcortical + MIAL thalamus + ...
+- ``HFIIIIFIFF``: HCP-MMP1 cortical + FreeSurfer subcortical + ...
 
 Interactive Code Generator
 ~~~~~~~~~~~~~~~~~~~~~~~~~~

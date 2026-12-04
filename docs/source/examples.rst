@@ -22,7 +22,7 @@ Process a single subject with a specific parcellation:
     freesurfer_dir = "/data/my_study/derivatives/freesurfer"
 
     # Create CHIMERA instance
-    parcellation_code = "DFMIIIFIF"  # Desikan-Killiany + standard options
+    parcellation_code = "DFMIIIFIFF"  # Desikan-Killiany + standard options
     chimera_obj = Chimera(parc_code=parcellation_code)
 
     # Process single subject
@@ -44,7 +44,7 @@ Process multiple subjects in parallel:
     from chimera import chimera_parcellation
 
     # Define multiple parcellation codes
-    parc_codes = ["DFMIIIFIF", "HFIIIIFIF", "SFMIIIFIF"]
+    parc_codes = ["DFMIIIFIFF", "HFIIIIFIFF", "SFMIIIFIFF"]
 
     # Process all subjects in BIDS dataset
     for parc_code in parc_codes:
@@ -71,7 +71,7 @@ Use a custom parcellation configuration:
     custom_dict = "/path/to/my_supraregions_dictionary.json"
 
     chimera_obj = Chimera(
-        parc_code="DFMIIIFIF",
+        parc_code="DFMIIIFIFF",
         parc_dict_file=custom_dict
     )
 
@@ -86,13 +86,13 @@ Work with multi-scale parcellations like Lausanne or Schaefer:
 
     # Lausanne multi-scale (L) with scale specification
     chimera_obj = Chimera(
-        parc_code="LFMIIIFIF",  # L = Lausanne cortical parcellation
+        parc_code="LFMIIIFIFF",  # L = Lausanne cortical parcellation
         scale=["3"]  # Use scale 3
     )
 
     # Schaefer multi-scale (S) with multiple scales
     chimera_obj = Chimera(
-        parc_code="SFMIIIFIF",  # S = Schaefer cortical parcellation
+        parc_code="SFMIIIFIFF",  # S = Schaefer cortical parcellation
         scale=["400"],
         seg=["7n"]  # 400 parcels, 7 networks
     )
@@ -106,15 +106,15 @@ Basic Command Line Usage
 .. code-block:: bash
 
     # Process all subjects with Desikan-Killiany cortical parcellation
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF
 
     # Process specific subjects
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF \\
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF \\
             -ids sub-001,sub-002,sub-003
 
     # Use multiple parcellation codes
     chimera -b /data/study -d /data/study/derivatives \\
-            -p DFMIIIFIF,HFIIIIFIF,SFMIIIFIF
+            -p DFMIIIFIFF,HFIIIIFIFF,SFMIIIFIFF
 
 Advanced Command Line Options
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -122,31 +122,31 @@ Advanced Command Line Options
 .. code-block:: bash
 
     # Specify FreeSurfer subjects directory
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF \\
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF \\
             -fr /data/study/derivatives/freesurfer
 
     # Control parallel processing
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF \\
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF \\
             -n 12  # Use 12 threads
 
     # Grow cortical labels into white matter
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF \\
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF \\
             -gw 2  # Grow 2mm into white matter
 
     # Grow with multiple distances (0mm, 1mm, and full WM)
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF \\
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF \\
             -gw 0,1,wm
 
     # Merge cortical GM and WM regions
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF \\
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF \\
             -mctx
 
     # Force overwrite existing results
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF \\
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF \\
             -ow
 
     # Verbose output
-    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIF \\
+    chimera -b /data/study -d /data/study/derivatives -p DFMIIIFIFF \\
             -v 2  # Maximum verbosity
 
 Interactive Code Generator
@@ -232,7 +232,7 @@ Integration with neuroimaging workflows
     # Usage
     study_parcellations = process_study_with_chimera(
         "/data/my_study",
-        ["DFMIIIFIF", "HFIIIIFIF"]
+        ["DFMIIIFIFF", "HFIIIIFIFF"]
     )
 
 Quality Control
@@ -282,6 +282,6 @@ Quality Control
 
     # Usage
     qc_results = check_parcellation_quality(
-        "/data/derivatives/chimera/parc-DFMIIIFIF/sub-001/anat/sub-001_space-T1w_desc-DFMIIIFIF_dseg.nii.gz",
+        "/data/derivatives/chimera/parc-DFMIIIFIFF/sub-001/anat/sub-001_space-T1w_desc-DFMIIIFIF_dseg.nii.gz",
         expected_regions=84  # Expected for Desikan-Killiany
     )
