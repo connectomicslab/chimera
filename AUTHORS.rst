@@ -10,4 +10,6 @@ Development Lead
 Contributors
 ------------
 
-None yet. Why not be the first?
+* Yasser Alemán-Gómez <yasseraleman@protonmail.com> (main contributor)
+
+Want to contribute? See CONTRIBUTING.rst.
