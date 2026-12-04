@@ -2,8 +2,22 @@
 History
 =======
 
-Unreleased
-----------
+0.5.0 (2026-12-04)
+------------------
+
+Breaking changes:
+
+* ``--force`` / ``-f`` is now ``--overwrite`` / ``-ow``, and the ``force``
+  argument of ``Chimera.build_parcellation`` is now ``overwrite``.
+* The region codes are not the same as those of 0.4.1: every subject now gets
+  the codes of a fixed reference table, and the ventral DC moved next to the
+  hypothalamus (see below). Do not mix parcellations made by 0.4.1 and 0.5.0
+  in one study; build them again with ``--overwrite``.
+* A custom parcellation dictionary whose ``"source": "local"`` entries point
+  at one of the removed bundled atlases (see below) must use the TemplateFlow
+  source instead.
+
+Other changes:
 
 * The Destrieux cortical parcellation (code X) works. It is the subject's own
   ``?h.aparc.a2009s.annot``, computed by recon-all, so no template is
@@ -165,6 +179,42 @@ Unreleased
   written.  The checks are in the new ``validation`` module
   (``check_parcellation``, ``validate_parcellation``), with the first tests
   of the package.
+* The command exits with status 2 when ``--bidsdir`` or ``--parcodes`` is
+  missing or the BIDS directory does not exist (it printed the help and
+  exited with 0), and with status 1 when any subject failed, so SLURM jobs
+  and scripts can tell. With ``--nthreads 1`` a failing subject no longer
+  stops the remaining ones: as in parallel runs, the failures are reported at
+  the end. ``chimera_parcellation`` returns the failed subjects.
+* FSL FIRST (code R) stops with a ``RuntimeError`` giving the command and its
+  error output when FIRST fails; the failure went unnoticed and the pipeline
+  failed later with an unrelated error. Its temporary files, which were never
+  removed, are now deleted, also when FIRST fails, and two runs sharing an
+  output folder no longer collide.
+* In a container, the FreeSurfer color table is read through ``bash -c``: the
+  container commands run without a shell, so ``$FREESURFER_HOME`` was never
+  expanded. A local run with ``FREESURFER_HOME`` unset gives a clear error.
+* SPAM-based supra-regions (SUIT cerebellum, code S): fixed ``apply_mask``
+  failing with "index, name, color and opacity must have the same length"
+  when a region gets no voxels (SUIT lobules I-IV in some subjects); the
+  maximum probability labels are computed on the cropped grid, which avoids
+  running out of memory on high-resolution images (11.4 GB for a 0.6 mm
+  image); and a temporary label image left by an interrupted run no longer
+  stops the next one.
+* A Docker image (``Dockerfile``): FreeSurfer 7.4.1, ANTs 2.6.5, FSL FIRST and
+  Chimera, with the TemplateFlow templates already downloaded, so every code
+  runs without other containers. The comments in the ``Dockerfile`` show how
+  to run it with Docker or convert it for Apptainer. FSL makes the image as a
+  whole free for non-commercial use only. ``scripts/run_chimera_slurm.sh``
+  runs Chimera on a SLURM cluster.
+* Packaging: the atlas ``.tsv`` tables and ``.txt`` lists were missing from
+  the sdist and the wheel; the license is declared as an SPDX expression; the
+  project links point to ``connectomicslab/chimera`` and to Chimera's
+  documentation (the Documentation link pointed to an unrelated project); a
+  local volumetric atlas template is stored as a path, not as the text of a
+  list.
+* ``CITATION.cff`` and ``.zenodo.json``: every release is archived in Zenodo
+  with a DOI, and GitHub shows how to cite Chimera. Test coverage is reported
+  to Codecov.
 
 0.4.1 (2026-08-11)
 ------------------

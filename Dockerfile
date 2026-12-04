@@ -5,22 +5,22 @@
 # configuration shipped with the package) and no other container is needed.
 #
 # Build:
-#   docker build -t chimera:0.4.1 .
+#   docker build -t chimera:0.5.0 .
 #
 # Run (Docker). The FreeSurfer license is never part of the image: mount yours.
 #   docker run --rm -u "$(id -u):$(id -g)" \
 #       -v /data/bids:/data/bids:ro -v /data/derivatives:/data/derivatives \
 #       -v $HOME/freesurfer/license.txt:/opt/freesurfer-license.txt:ro \
 #       -e FS_LICENSE=/opt/freesurfer-license.txt \
-#       chimera:0.4.1 --bidsdir /data/bids --derivdir /data/derivatives \
+#       chimera:0.5.0 --bidsdir /data/bids --derivdir /data/derivatives \
 #       --parcodes LFIIHISIFN
 #
 # Run (Apptainer/Singularity, e.g. on SLURM). --writable-tmpfs is needed for
 # the TemplateFlow cortical atlases (codes B, D, L, S), which Chimera writes
 # into FreeSurfer's fsaverage/label folder inside the image.
-#   apptainer build chimera-0.4.1.sif docker-daemon://chimera:0.4.1
+#   apptainer build chimera-0.5.0.sif docker-daemon://chimera:0.5.0
 #   apptainer run --writable-tmpfs --env FS_LICENSE=$HOME/freesurfer/license.txt \
-#       -B /data chimera-0.4.1.sif --bidsdir /data/bids ...
+#       -B /data chimera-0.5.0.sif --bidsdir /data/bids ...
 #
 # Licenses: Chimera is Apache-2.0, but the image also contains FreeSurfer
 # (each user needs their own free license file) and FSL, which is free for

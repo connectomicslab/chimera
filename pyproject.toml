@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chimera-brainparcellation"
-version = "0.4.1"
+version = "0.5.0"
 description = "An open source framework for combining multiple parcellations of the human brain"
 readme = "README.md"
 authors = [
@@ -179,7 +179,7 @@ exclude_lines = [
 ]
 
 [tool.bumpversion]
-current_version = "0.4.1"
+current_version = "0.5.0"
 commit = true
 tag = true
 
@@ -197,3 +197,14 @@ replace = "__version__ = \"{new_version}\""
 filename = "CITATION.cff"
 search = "version: {current_version}"
 replace = "version: {new_version}"
+
+# The image tags in the usage comments of the Dockerfile.
+[[tool.bumpversion.files]]
+filename = "Dockerfile"
+search = "chimera:{current_version}"
+replace = "chimera:{new_version}"
+
+[[tool.bumpversion.files]]
+filename = "Dockerfile"
+search = "chimera-{current_version}.sif"
+replace = "chimera-{new_version}.sif"
