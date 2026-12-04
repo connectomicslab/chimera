@@ -5,7 +5,6 @@ import numpy as np
 import pandas as pd
 import pytest
 from clabtoolkit.colorstools import invert_colors
-from clabtoolkit.parcellationtools import Parcellation
 
 from chimera.reference_table import (
     apply_reference_table,
@@ -67,22 +66,6 @@ def _ref():
     return build_reference_table(SUPRA, ctx=CTX, gyral_wm=True, extra_sides=EXTRA)
 
 
-def _parc(regions: dict, shape=(16, 8, 4)) -> Parcellation:
-    """Parcellation with the given {name: code} regions, one voxel row each."""
-    data = np.zeros(shape, dtype=np.int32)
-    for k, code in enumerate(regions.values()):
-        data[k, 0, : 1 + k % 3] = code
-    return Parcellation(
-        data,
-        color_table={
-            "index": list(regions.values()),
-            "name": list(regions.keys()),
-            "color": ["#ffffff"] * len(regions),
-            "opacity": [1.0] * len(regions),
-        },
-    )
-
-
 def test_reference_codes_and_order():
     ref = _ref()
     assert dict(zip(ref["name"], ref["index"], strict=True)) == EXPECTED
@@ -110,14 +93,14 @@ def test_reference_refuses_repeated_names():
         build_reference_table(supra, ctx=CTX)
 
 
-def test_missing_regions_keep_codes_and_table_entries():
+def test_missing_regions_keep_codes_and_table_entries(make_parcellation):
     """
     The subject has no voxels in ctx-lh-a (as ctx-lh-H of HCP-MMP1, which lies
     on the medial wall) nor in subc-rh-x, but has wm-lh-a. The provisional codes
     are consecutive over the regions present, as the builder assembles them.
     """
     present = [n for n in EXPECTED if n not in ("ctx-lh-a", "subc-rh-x")]
-    parc = _parc({name: k + 1 for k, name in enumerate(present)})
+    parc = make_parcellation({name: k + 1 for k, name in enumerate(present)})
     voxels = {
         n: int((parc.data == c).sum())
         for n, c in zip(parc.name, parc.index, strict=True)
@@ -133,23 +116,23 @@ def test_missing_regions_keep_codes_and_table_entries():
     assert check_parcellation(parc) == []
 
 
-def test_apply_does_not_cascade_swapped_codes():
-    parc = _parc({"ctx-rh-a": 2, "ctx-rh-b": 1})
+def test_apply_does_not_cascade_swapped_codes(make_parcellation):
+    parc = make_parcellation({"ctx-rh-a": 2, "ctx-rh-b": 1})
     a, b = (parc.data == 2).sum(), (parc.data == 1).sum()
     apply_reference_table(parc, _ref())
     assert (parc.data == 1).sum() == a and (parc.data == 2).sum() == b
 
 
-def test_apply_refuses_unknown_regions():
-    parc = _parc({"ctx-rh-a": 1, "ctx-rh-zzz": 2})
+def test_apply_refuses_unknown_regions(make_parcellation):
+    parc = make_parcellation({"ctx-rh-a": 1, "ctx-rh-zzz": 2})
     before = parc.data.copy()
     with pytest.raises(ValueError, match="ctx-rh-zzz"):
         apply_reference_table(parc, _ref())
     assert np.array_equal(parc.data, before)
 
 
-def test_save_writes_regions_without_voxels(tmp_path):
-    parc = _parc({"ctx-rh-b": 1})
+def test_save_writes_regions_without_voxels(tmp_path, make_parcellation):
+    parc = make_parcellation({"ctx-rh-b": 1})
     apply_reference_table(parc, _ref())
     out = tmp_path / "sub-01_atlas-chimera_dseg.nii.gz"
     save_parcellation(parc, str(out), affine=np.eye(4), headerlines=["# test"])

@@ -1,30 +1,8 @@
 """Tests of the checks and corrections applied before saving a Chimera parcellation."""
 
-import numpy as np
 import pytest
-from clabtoolkit.parcellationtools import Parcellation
 
 from chimera.validation import check_parcellation, validate_parcellation
-
-
-def _parc(regions: dict, row: int = 0, shape=(16, 8, 4)) -> Parcellation:
-    """
-    Parcellation with the given {name: code} regions. Region k fills voxels of
-    data[k, row, :], so parcellations built with different rows do not overlap.
-    """
-    data = np.zeros(shape, dtype=np.int32)
-    for k, code in enumerate(regions.values()):
-        data[k, row, : 1 + k % 3] = code
-    n = len(regions)
-    return Parcellation(
-        data,
-        color_table={
-            "index": list(regions.values()),
-            "name": list(regions.keys()),
-            "color": [f"#00{k:02x}00" for k in range(n)],
-            "opacity": [1.0] * n,
-        },
-    )
 
 
 def _codes(parc) -> dict:
@@ -46,19 +24,19 @@ CORRECT = {
 }
 
 
-def test_correct_parcellation_has_no_problems():
-    parc = _parc(CORRECT)
+def test_correct_parcellation_has_no_problems(make_parcellation):
+    parc = make_parcellation(CORRECT)
     assert check_parcellation(parc) == []
 
 
-def test_check_parcellation_finds_shifted_wm_codes():
+def test_check_parcellation_finds_shifted_wm_codes(make_parcellation):
     shifted = dict(CORRECT, **{"wm-lh-a": 3005, "wm-lh-b": 3006})
-    problems = check_parcellation(_parc(shifted))
+    problems = check_parcellation(make_parcellation(shifted))
     assert len(problems) == 1 and "wm-lh-" in problems[0]
 
 
-def test_check_parcellation_finds_problems():
-    parc = _parc(dict(CORRECT, **{"wm-lh-z": 3099}))
+def test_check_parcellation_finds_problems(make_parcellation):
+    parc = make_parcellation(dict(CORRECT, **{"wm-lh-z": 3099}))
     parc.data[15, 7, 3] = 77  # Code without a color table entry
     parc.name[parc.name.index("subc-lh-x")] = "subc-rh-x"  # Repeated name
     problems = "\n".join(check_parcellation(parc))
@@ -70,7 +48,7 @@ def test_check_parcellation_finds_problems():
     assert "different lengths" in check_parcellation(parc)[0]
 
 
-def test_validate_parcellation_message():
-    parc = _parc(dict(CORRECT, **{"wm-rh-a": 3050}))
+def test_validate_parcellation_message(make_parcellation):
+    parc = make_parcellation(dict(CORRECT, **{"wm-rh-a": 3050}))
     with pytest.raises(ValueError, match=r"sub-01_dseg\.nii\.gz is not consistent"):
         validate_parcellation(parc, label="sub-01_dseg.nii.gz")
