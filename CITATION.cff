@@ -13,6 +13,9 @@ version: 0.5.0
 license:
   - Apache-2.0
   - CC-BY-NC-SA-4.0
+# The concept DOI: it always resolves to the latest version. The DOI of each
+# version is listed in its Zenodo record.
+doi: "10.5281/zenodo.24845931"
 repository-code: "https://github.com/connectomicslab/chimera"
 url: "https://chimera-brainparcellation.readthedocs.io"
 keywords:

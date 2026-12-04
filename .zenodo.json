@@ -1,7 +1,7 @@
 {
   "title": "CHIMERA: An open source framework for combining multiple parcellations of the human brain",
   "upload_type": "software",
-  "description": "<p>CHIMERA is an open source framework for combining multiple parcellations of the human brain. A ten-character code selects one parcellation source for each of ten supra-regions (cortex, subcortical structures, thalamus, amygdala, hippocampus, hypothalamus, cerebellum, brainstem, gyral white matter and white matter), and CHIMERA fuses them into a single volumetric parcellation per subject, with its table of labels, names and colors.</p><p>The code is released under the Apache License 2.0. The Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo GCS atlases bundled in chimera/data/gcs_atlases are CC BY-NC-SA 4.0 (Pijnenburg et al., 2021, https://doi.org/10.1016/j.neuroimage.2021.118274); see the README in that folder.</p><p>Documentation: <a href=\"https://chimera-brainparcellation.readthedocs.io\">https://chimera-brainparcellation.readthedocs.io</a></p>",
+  "description": "<p><strong>CHIMERA</strong> is an open source framework for combining multiple parcellations of the human brain into a single, consistent volumetric parcellation. Creating multi-source parcellations is a fundamental step of many MRI analysis workflows (regional morphometry, connectomics, functional connectivity), and doing it by hand is slow and error-prone. CHIMERA makes it reproducible: one short code fully describes the combined parcellation, and the same code gives the same regions, labels and colors for every subject.</p><p><strong>How it works</strong></p><p>CHIMERA divides the brain into ten supra-regions: cortex, subcortical structures, thalamus, amygdala, hippocampus, hypothalamus, cerebellum, brainstem, gyral white matter and white matter. Each supra-region is filled with the parcellation of a single source, chosen with a one-character identifier. A <em>CHIMERA code</em> is the sequence of ten identifiers, one per supra-region (for example <code>LFMIIISIFF</code>; <code>N</code> leaves a supra-region out). CHIMERA projects the cortical atlases from fsaverage to each subject with FreeSurfer, runs or reuses the methods each supra-region needs, fuses the results and relabels them to a fixed reference table, so the codes of the regions are the same in every subject.</p><p><strong>Parcellation sources</strong></p><ul><li><strong>Cortex:</strong> AAL v2 (A), Brainnetome (B), Campbell (C), Desikan-Killiany (D), Flechsig (F), HCP-MMP1 (H), Kleist (K), Lausanne (L), Smith (M), Brodmann (R), Schaefer 2018 (S), Desikan-Killiany-Tourville (T), von Economo-Koskinas (V), Destrieux (X) and Yeo 2011 (Y), with every available scale and network resolution.</li><li><strong>Subcortical structures:</strong> FreeSurfer aseg (F), FSL FIRST (R).</li><li><strong>Thalamus:</strong> aseg (F), FreeSurfer thalamic nuclei (I), MIAL thalamic nuclei (M), FIRST (R).</li><li><strong>Amygdala:</strong> aseg (F), FreeSurfer amygdala nuclei (I), FIRST (R).</li><li><strong>Hippocampus:</strong> aseg (F), FreeSurfer hippocampal subfields (I), head-body-tail (H), FIRST (R).</li><li><strong>Hypothalamus:</strong> aseg-based (F), FreeSurfer hypothalamic subunits (I).</li><li><strong>Cerebellum:</strong> AAL v2 (A), aseg (F), SUIT lobules (S).</li><li><strong>Brainstem:</strong> aseg (F), FreeSurfer brainstem structures (I), FIRST (R).</li><li><strong>Gyral white matter:</strong> cortical labels grown into the white matter (F).</li><li><strong>White matter:</strong> aseg (F), JHU atlas (J).</li></ul><p>The available sources are configured in a JSON dictionary, so new atlases can be added without changing the code. Templates and atlases are obtained from TemplateFlow when they are not bundled.</p><p><strong>Inputs and outputs</strong></p><p>CHIMERA reads a BIDS dataset and its derivatives (FreeSurfer recon-all results are computed when missing) and processes every T1-weighted image, or a selected list of subjects, in parallel. For each subject and code it writes the combined volumetric parcellation (NIfTI), its color tables (a FreeSurfer LUT, whose header cites every atlas used, and a TSV table with the code, name and color of every region) and a log of the run, as BIDS derivatives (<code>&lt;derivatives&gt;/chimera/sub-*/[ses-*/]anat</code>). Every parcellation is checked before it is saved. Cortical labels can be grown into the white matter by a chosen distance, and cortical gray and white matter can be merged for connectomics.</p><p><strong>Installation and usage</strong></p><p>Install with <code>pip install chimera-brainparcellation</code> (Python 3.11 or newer). FreeSurfer (7.2 or newer), FSL and ANTs are needed for the methods that use them; each can run locally or from a Singularity or Docker container. A Docker image with FreeSurfer, ANTs, FSL FIRST and the TemplateFlow templates is provided, and it can be converted to Apptainer for HPC clusters. Typical use:</p><p><code>chimera -b /path/to/bids -d /path/to/derivatives -p LFMIIISIFF</code></p><p><code>chimera --regions</code> lists the available sources, and an interactive code generator helps to build the code. A Python API (<code>chimera.core.Chimera</code>) is also available.</p><p><strong>Citation</strong></p><p>Please cite this record (the concept DOI always resolves to the latest version), and cite the atlases and methods of the CHIMERA code you used: their references are written in the header of every LUT file CHIMERA produces.</p><p><strong>License</strong></p><p>The code is released under the Apache License 2.0. The Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo GCS atlases bundled in <code>chimera/data/gcs_atlases</code> were reconstructed by Pijnenburg et al. (2021, NeuroImage 239:118274, <a href=\"https://doi.org/10.1016/j.neuroimage.2021.118274\">https://doi.org/10.1016/j.neuroimage.2021.118274</a>) and are licensed under CC BY-NC-SA 4.0 (non-commercial use only); see the README in that folder.</p><p><strong>Links</strong></p><ul><li>Documentation: <a href=\"https://chimera-brainparcellation.readthedocs.io\">https://chimera-brainparcellation.readthedocs.io</a></li><li>Source code: <a href=\"https://github.com/connectomicslab/chimera\">https://github.com/connectomicslab/chimera</a></li><li>PyPI: <a href=\"https://pypi.org/project/chimera-brainparcellation/\">https://pypi.org/project/chimera-brainparcellation/</a></li></ul><p>Developed at the Connectomics Lab, Radiology Department, CHUV – Lausanne University Hospital.</p>",
   "creators": [
     {
       "name": "Alemán-Gómez, Yasser",
@@ -10,7 +10,19 @@
     }
   ],
   "license": "Apache-2.0",
-  "keywords": ["neuroimaging", "parcellation", "brain atlas", "freesurfer", "bids", "connectomics"],
+  "keywords": [
+    "neuroimaging",
+    "MRI",
+    "brain parcellation",
+    "brain atlas",
+    "parcellation fusion",
+    "connectomics",
+    "freesurfer",
+    "fsl",
+    "bids",
+    "templateflow",
+    "python"
+  ],
   "access_right": "open",
   "related_identifiers": [
     {
@@ -19,9 +31,20 @@
       "scheme": "url"
     },
     {
+      "identifier": "https://chimera-brainparcellation.readthedocs.io",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://pypi.org/project/chimera-brainparcellation/",
+      "relation": "isVariantFormOf",
+      "scheme": "url"
+    },
+    {
       "identifier": "10.1016/j.neuroimage.2021.118274",
       "relation": "requires",
       "scheme": "doi"
     }
-  ]
+  ],
+  "language": "eng"
 }
