@@ -37,6 +37,7 @@ import nibabel as nib
 import numpy as np
 from clabtoolkit.colorstools import ColorTableLoader
 
+from .atlas_files import parcels_in_name
 from .config_manager import _pipeline_info
 from .logs import subject_log
 from .parcellation import (
@@ -157,12 +158,12 @@ class ParcellationBuilder:
         chim,
         t1: str,
         bids_dir: str,
-        deriv_dir: str = None,
-        fssubj_dir: str = None,
-        growwm: str | int | list = None,
+        deriv_dir: str | None = None,
+        fssubj_dir: str | None = None,
+        growwm: str | int | list | None = None,
         bool_mixwm: bool = False,
         overwrite: bool = False,
-        pipe_dict: dict = None,
+        pipe_dict: dict | None = None,
         write_log: bool = False,
     ):
         self.chim = chim
@@ -602,12 +603,8 @@ class ParcellationBuilder:
         # Getting the information of the common atributes
         atlas_code = self.parc_dict[supra]["code"]
         atlas_str = self.parc_dict[supra]["atlas"]
-        atlas_desc = self.parc_dict[supra]["description"]
-        atlas_cita = self.parc_dict[supra]["citation"]
-        atlas_src = self.parc_dict[supra]["source"]
         atlas_ref = self.parc_dict[supra]["reference"]
         atlas_parcs = self.parc_dict[supra]["parcels"]
-        atlas_mask = self.parc_dict[supra]["mask"]
         atlas_type = self.parc_dict[supra]["type"]
 
         # Check if there is a previous parcellation for the supra-region
@@ -667,7 +664,7 @@ class ParcellationBuilder:
         prev_parc = None
         supra_pos = list(self.parc_dict.keys()).index(supra)
 
-        for i, prev_chim in enumerate(self.prev_chims):
+        for prev_chim in self.prev_chims:
             base_name = os.path.basename(prev_chim)
             ent_chim_dict = cltbids.str2entity(base_name)
             prev_chim_code = ent_chim_dict["atlas"].replace("chimera", "")
@@ -1553,9 +1550,6 @@ class ParcellationBuilder:
         prev_chims = self.prev_chims
         cont_tech_freesurfer = self.cont_tech_freesurfer
         cont_image_freesurfer = self.cont_image_freesurfer
-        t1_image = self.t1_image
-        affine = self.affine
-
         # Atributes for the cortical parcellation
         atlas_names = self.parc_dict["Cortical"]["parcels"]
 
@@ -1571,20 +1565,19 @@ class ParcellationBuilder:
             ## -------- Cortical parcellation for the left hemisphere -----------
             # Creating the name for the output file
             lh_in_parc = self.parc_dict["Cortical"]["processing"]["labels"]["lh"][c]
-            at_name = [s for s in atlas_names if s in lh_in_parc]
+            at_name = "".join(parcels_in_name(lh_in_parc, atlas_names))
             lh_out_annot = os.path.join(
                 deriv_dir,
                 self.parc_dict["Cortical"]["deriv_surffold"],
                 path_cad,
                 "anat",
-                fullid + "_hemi-L" + "_" + "".join(at_name) + "_dseg.annot",
+                fullid + "_hemi-L" + "_" + at_name + "_dseg.annot",
             )
 
             ## -------- Cortical parcellation for the right hemisphere ----------
             # Creating the name for the output file
             rh_in_parc = self.parc_dict["Cortical"]["processing"]["labels"]["rh"][c]
-            at_name = [s for s in atlas_names if s in rh_in_parc]
-            at_name = "".join(at_name)
+            at_name = "".join(parcels_in_name(rh_in_parc, atlas_names))
             rh_out_annot = os.path.join(
                 deriv_dir,
                 self.parc_dict["Cortical"]["deriv_surffold"],
@@ -1592,6 +1585,25 @@ class ParcellationBuilder:
                 "anat",
                 fullid + "_hemi-R" + "_" + at_name + "_dseg.annot",
             )
+
+            if ctx_meth == "native":
+                # The subject's own annotation, computed by recon-all
+                fs_annot = self.parc_dict["Cortical"]["processing"]["fs_annot"]
+                for hemi, out_annot in (("lh", lh_out_annot), ("rh", rh_out_annot)):
+                    native_annot = os.path.join(
+                        sub2proc.subjs_dir,
+                        sub2proc.subj_id,
+                        "label",
+                        f"{hemi}.{fs_annot}.annot",
+                    )
+                    if not os.path.isfile(native_annot):
+                        raise FileNotFoundError(
+                            f"FreeSurfer annotation not found: {native_annot}. "
+                            "It is computed by recon-all."
+                        )
+                    if overwrite or not os.path.isfile(out_annot):
+                        Path(out_annot).parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(native_annot, out_annot)
 
             if ctx_meth == "annot2indiv":
                 # Moving to individual space
@@ -1798,20 +1810,20 @@ class ParcellationBuilder:
         ctx_prev_chims = cltmisc.filter_by_substring(
             prev_chims, "chimera" + chim_code[0]
         )
-        if len(ctx_prev_chims) > 0:
-            if "scale" in ent_tmp_dict.keys():
-                ctx_prev_chims = cltmisc.filter_by_substring(
-                    ctx_prev_chims, "scale-" + ent_tmp_dict["scale"]
-                )
-        if len(ctx_prev_chims) > 0:
-            if "seg" in ent_tmp_dict.keys():
-                ctx_prev_chims = cltmisc.filter_by_substring(
-                    ctx_prev_chims, "seg-" + ent_tmp_dict["seg"]
-                )
+        # Keep the ones with the same scale and segmentation. The entities are
+        # compared whole: a substring test would take scale-1000 for scale-100.
+        for key in ("scale", "seg"):
+            if key in ent_tmp_dict:
+                ctx_prev_chims = [
+                    p
+                    for p in ctx_prev_chims
+                    if cltbids.str2entity(cltmisc.get_real_basename(p)).get(key)
+                    == ent_tmp_dict[key]
+                ]
 
         prev_parc = None
         if len(ctx_prev_chims) > 0:
-            for i, prev_chim in enumerate(ctx_prev_chims):
+            for prev_chim in ctx_prev_chims:
                 base_name = cltmisc.get_real_basename(prev_chim)
                 ent_chim_dict = cltbids.str2entity(base_name)
 
@@ -2134,7 +2146,11 @@ class ParcellationBuilder:
         if self.extra_parc is None:
             return
         tmp_extra = copy.deepcopy(self.extra_parc)
-        drop = [c for n, c in zip(tmp_extra.name, tmp_extra.index) if n in exclude]
+        drop = [
+            c
+            for n, c in zip(tmp_extra.name, tmp_extra.index, strict=True)
+            if n in exclude
+        ]
         tmp_extra.data[np.isin(tmp_extra.data, drop)] = 0
 
         # Detecting if there is region overlap and removing it

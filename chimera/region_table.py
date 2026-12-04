@@ -8,16 +8,12 @@ here from the template files of the cortical atlas, so they need no subject.
 
 import json
 import os
-import re
-from glob import glob
-from os import PathLike
 from pathlib import Path
 
-import clabtoolkit.misctools as cltmisc
 import pandas as pd
-from templateflow import api as tflow
 
-from .config_manager import _pipeline_info, _set_templateflow_home
+from .atlas_files import cortical_atlas_files
+from .config_manager import _pipeline_info
 from .parcellation import read_extra_regions
 from .reference_table import (
     CTX_REG2REM,
@@ -32,7 +28,7 @@ def build_region_table(
     chim,
     wm_index_offset: int = 3000,
     reg2rem: list | str | None = None,
-    pipe_dict: dict = None,
+    pipe_dict: dict | None = None,
     gyral_wm: bool | None = None,
 ):
     """Create the table of regions produced by the Chimera parcellation.
@@ -100,18 +96,8 @@ def build_region_table(
         tab_list.append(pd.DataFrame(ref))
 
     else:
-        # The package directory, which holds data/annot_atlases and data/gcs_atlases
-        chim_dir = os.path.dirname(os.path.abspath(__file__))
-
-        ctx_dict = chim.parc_dict["Cortical"]
-        ctx_parc_lh, ctx_parc_rh = _load_cortical_table_files(
-            chim,
-            "Cortical",
-            ctx_dict["source"],
-            ctx_dict["atlas"],
-            ctx_dict["reference"],
-            chim_dir,
-            pipe_dict,
+        ctx_parc_lh, ctx_parc_rh = cortical_atlas_files(
+            chim.parc_dict["Cortical"], pipe_dict
         )
 
         for lh_file, rh_file in zip(ctx_parc_lh, ctx_parc_rh, strict=True):
@@ -148,94 +134,7 @@ def build_region_table(
     chim.regtable = {"parc_id": parc_id_list, "desc": desc_list, "table": tab_list}
 
 
-def _load_cortical_table_files(
-    chim, supra, atlas_src, atlas_str, atlas_ref, chim_dir, pipe_dict
-):
-    """Locate the cortical parcellation files used to build the region table."""
-
-    # Atributes for the cortical parcellation
-    atlas_type = chim.parc_dict[supra]["type"]
-    atlas_names = chim.parc_dict[supra]["parcels"]
-
-    ctx_parc_lh = []
-    ctx_parc_rh = []
-
-    # Selecting the source and downloading the parcellation
-    if atlas_src == "templateflow":
-        tflow_home = _set_templateflow_home(
-            pipe_dict["packages"]["templateflow"]["home_dir"]
-        )
-        ctx_parc_lh = tflow.get(
-            template=atlas_ref,
-            atlas=atlas_str,
-            hemi="L",
-            suffix="dseg",
-            extension=".label.gii",
-        )
-        ctx_parc_rh = tflow.get(
-            template=atlas_ref,
-            atlas=atlas_str,
-            hemi="R",
-            suffix="dseg",
-            extension=".label.gii",
-        )
-
-        # Convert the list of PosfixPath to strings
-        if isinstance(ctx_parc_lh, list):
-            ctx_parc_lh = [str(x) for x in ctx_parc_lh]
-
-        elif isinstance(ctx_parc_lh, PathLike):
-            ctx_parc_lh = [str(ctx_parc_lh)]
-
-        if isinstance(ctx_parc_rh, list):
-            ctx_parc_rh = [str(x) for x in ctx_parc_rh]
-
-        elif isinstance(ctx_parc_rh, PathLike):
-            ctx_parc_rh = [str(ctx_parc_rh)]
-
-        # Select the files that contain the atlas names
-        ctx_parc_lh = cltmisc.filter_by_substring(
-            ctx_parc_lh, or_filter=atlas_names, bool_case=False
-        )
-        ctx_parc_rh = cltmisc.filter_by_substring(
-            ctx_parc_rh, or_filter=atlas_names, bool_case=False
-        )
-
-    elif atlas_src == "local":
-
-        if atlas_type == "annot":
-            atlas_dir = os.path.join(chim_dir, "data", "annot_atlases")
-            atlas_ext = ".annot"
-
-        elif atlas_type == "gcs":
-            atlas_dir = os.path.join(chim_dir, "data", "gcs_atlases")
-            atlas_ext = ".gcs"
-        else:
-            raise ValueError(
-                "The type of the cortical atlas is not valid. Please supply a valid type (annot or gcs)."
-            )
-
-        ctx_parc_lh = glob(os.path.join(atlas_dir, "*-L_*" + atlas_ext))
-        ctx_parc_rh = glob(os.path.join(atlas_dir, "*-R_*" + atlas_ext))
-
-        # Filtering for selecting the correct cortical parcellation
-        ctx_parc_lh = cltmisc.filter_by_substring(
-            ctx_parc_lh, or_filter=atlas_names, bool_case=False
-        )
-        ctx_parc_rh = cltmisc.filter_by_substring(
-            ctx_parc_rh, or_filter=atlas_names, bool_case=False
-        )
-
-    # Sorted, so the files of both hemispheres pair up and the order is stable
-    return sorted(ctx_parc_lh, key=_natural_key), sorted(ctx_parc_rh, key=_natural_key)
-
-
-def _natural_key(path: str) -> list:
-    """Sort key that orders the numbers in a name by value (scale-100 < scale-1000)."""
-    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", path)]
-
-
-def export_table(chim, out_basename: str = None, format: list | str = "tsv"):
+def export_table(chim, out_basename: str | None = None, format: list | str = "tsv"):
     """Export the table of regions to a TSV or a LUT file.
 
     One file per table and format is written, named

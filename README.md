@@ -1,5 +1,11 @@
 # **CHIMERA**: An open source framework for combining multiple parcellations
 
+[![CI](https://github.com/connectomicslab/chimera/actions/workflows/ci.yml/badge.svg)](https://github.com/connectomicslab/chimera/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/connectomicslab/chimera/branch/main/graph/badge.svg)](https://codecov.io/gh/connectomicslab/chimera)
+[![PyPI version](https://img.shields.io/pypi/v/chimera-brainparcellation.svg)](https://pypi.org/project/chimera-brainparcellation/)
+[![Documentation Status](https://app.readthedocs.org/projects/chimera-brainparcellation/badge/?version=latest)](https://chimera-brainparcellation.readthedocs.io/en/latest/)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+
 <p align="justify">
 Creating multi-source parcellations of the human brain is a fundamental task at several steps of the MRI analysis research workflow. <b>Chimera</b> facilitates this otherwise difficult operation with an intuitive and flexible interface for humans and machines, thereby assisting in the construction of sophisticated and more reliable processing pipelines.
 This repository contains the source code and atlases needed by <b>Chimera</b>.
@@ -20,11 +26,11 @@ The documentation includes:
 
 <p align="justify">
 Chimera defines ten different supra-regions (cortex, basal ganglia, thalamus, amygdala, hippocampus, hypothalamus, cerebellum, brainstem, gyral white matter, and white-matter). Basal ganglia includes only the regions that are not labeled as supra-regions. Subdivisions in each supra-region will be populated with the parcellation information of a single source. The available parcellation sources per supra-region, as well as one corresponding parcellation name, and a one-character unique identifier are configured in a JSON (JavaScript Object Notation) file. <br>
-<b>Chimera code</b>: A sequence of ten one-character identifiers (one per each supra-region) unambiguosly denotes a single instance of combined parcellation (Figure. 1B). Given the sequence of ten identifier characters, Chimera selects the atlas and/or applies the corresponding methodology to obtain the parcellation for each supra-region. These supra-region-specific parcellations are finally integrated to obtain the combined volumetric parcellation for each input subject, as well as its corresponding tab-separated values table of labels, region names, and rendering colors for visualization.
+<b>Chimera code</b>: A sequence of ten one-character identifiers (one per each supra-region) unambiguously denotes a single instance of combined parcellation (Figure. 1B). Given the sequence of ten identifier characters, Chimera selects the atlas and/or applies the corresponding methodology to obtain the parcellation for each supra-region. These supra-region-specific parcellations are finally integrated to obtain the combined volumetric parcellation for each input subject, as well as its corresponding tab-separated values table of labels, region names, and rendering colors for visualization.
 Chimera uses FreeSurfer to map cortical templates from fsaverage to individual space. It also applies different methods to obtain the hippocampal subfields and brainstem parcellations as well as the thalamic, amygdala and hypothalamic nuclei segmentations. FIRST and ANTs are also used for segmenting subcortical structures and thalamic nuclei respectively.
 </p>
 
-![](Figure1.png)
+![Chimera supra-regions and parcellation code](https://raw.githubusercontent.com/connectomicslab/chimera/main/docs/Figure1.png)
 
 ### Requirements
 
@@ -209,13 +215,23 @@ Example of **t1s.txt** file
 | Code | Name       | Citation                       | Code | Name                       | Citation                                 |
 | ---- | ---------- | ------------------------------ | ---- | -------------------------- | ---------------------------------------- |
 | `A`  | AALv2      | Rolls et al, 2015              | `B`  | Brainnetome                | Fan et al, 2016                          |
-| `C`  | Campbell   | Campbell, 1905                 | `D`  | Desikan-Killiany           | Desikan et al, 2006                      |
-| `F`  | Flechsig   | Flechsig, 1920                 | `H`  | HCP-MMP1                   | Glasser et al, 2016                      |
-| `K`  | Kleist     | Kleist, 1934                   | `L`  | Lausanne                   | Symmetric version of Cammoun et al, 2012 |
-| `M`  | Smith      | Smith et al, 1907              | `R`  | Broadmann                  | Broadmann, 1909                          |
+| `C`  | Campbell   | Campbell, 1905 ¹               | `D`  | Desikan-Killiany           | Desikan et al, 2006                      |
+| `F`  | Flechsig   | Flechsig, 1920 ¹               | `H`  | HCP-MMP1                   | Glasser et al, 2016                      |
+| `K`  | Kleist     | Kleist, 1934 ¹                 | `L`  | Lausanne                   | Symmetric version of Cammoun et al, 2012 |
+| `M`  | Smith      | Smith et al, 1907 ¹            | `R`  | Brodmann                   | Brodmann, 1909 ¹                         |
 | `S`  | Schaefer   | Schaefer et al, 2018           | `T`  | Desikan-Killiany-Tourville | Klein and Tourville, 2012                |
-| `V`  | vonEconomo | von Economo and Koskinas, 1925 | `X`  | Destrieux                  | Destrieux et al, 2009                    |
+| `V`  | vonEconomo | von Economo and Koskinas, 1925 ¹   | `X`  | Destrieux                  | Destrieux et al, 2009                    |
 | `Y`  | Yeo        | Yeo et al, 2011                |      |                            |                                          |
+
+¹ Reconstructed in fsaverage space and distributed as FreeSurfer GCS files
+by Pijnenburg R, Scholtens LH, Ardesch DJ, de Lange SC, Wei Y, van den Heuvel MP.
+Myelo- and cytoarchitectonic microstructural and functional human cortical
+atlases reconstructed in common MRI space. _NeuroImage_ 239:118274 (2021).
+<https://doi.org/10.1016/j.neuroimage.2021.118274>. Please cite this paper
+together with the original atlas. These six atlases are licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+(non-commercial use only); the complete packages are available from the
+[Connectome Lab](https://www.connectomelab.nl/).
 
 #### 2. Subcortical (Supra-region: Subcortical)
 
@@ -291,11 +307,18 @@ subject. By filtering each individual's tractogram with the corresponding Chimer
 connectivity matrices (Figure 2B).
 </p>
 
-![](Figure2.png)
+![Fused parcellations and connectivity matrices](https://raw.githubusercontent.com/connectomicslab/chimera/main/docs/Figure2.png)
 
 ## License
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+
+Chimera's code is licensed under Apache 2.0. The atlases it bundles keep their
+own licenses: the Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo
+GCS files (codes `C`, `F`, `K`, `M`, `R` and `V`) are licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which
+does not allow commercial use (see
+[`chimera/data/gcs_atlases/README.md`](https://github.com/connectomicslab/chimera/blob/main/chimera/data/gcs_atlases/README.md)).
 
 [FreeSurfer (version>7.2.0)]: https://surfer.nmr.mgh.harvard.edu/
 [FSL]: https://fsl.fmrib.ox.ac.uk/fsl/fslwiki

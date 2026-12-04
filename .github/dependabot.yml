@@ -1,0 +1,12 @@
+# Keeps the GitHub Actions used by the workflows up to date. Python
+# dependencies are not managed here: pyproject.toml only sets lower bounds,
+# and CI already installs the latest release of each.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

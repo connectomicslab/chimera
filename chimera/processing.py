@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def run_command(
-    bash_args: list, cont_tech: str = "local", cont_image: str = None
+    bash_args: list, cont_tech: str = "local", cont_image: str | None = None
 ) -> str:
     """
     Run a command locally or inside a container and return its standard output.
@@ -20,7 +20,7 @@ def run_command(
     and environment variables are not expanded. Wrap the command in
     ``["bash", "-c", "..."]`` when shell expansion is needed.
 
-    Parameters:
+    Parameters
     ----------
     bash_args : list
         Command and its arguments.
@@ -31,13 +31,13 @@ def run_command(
     cont_image : str
         Container image.
 
-    Returns:
-    --------
+    Returns
+    -------
     stdout : str
         Standard output of the command.
 
-    Raises:
-    -------
+    Raises
+    ------
     RuntimeError
         If the command exits with a non-zero status. The message includes the
         command and its standard error.
@@ -57,13 +57,13 @@ def launch_fsl_first(
     t1: str,
     first_parc: str,
     cont_tech: str = "local",
-    cont_image: str = None,
+    cont_image: str | None = None,
     overwrite=False,
 ):
     """
     This function executes the FIRST subcortical parcellation.
 
-    Parameters:
+    Parameters
     ----------
     t1 : str
         T1-weighted image filename.
@@ -80,11 +80,11 @@ def launch_fsl_first(
     overwrite : bool
         Overwrite the results.
 
-    Returns:
-    --------
-
-    Raises:
+    Returns
     -------
+
+    Raises
+    ------
     RuntimeError
         If FIRST, or moving its output into place, fails.
     """

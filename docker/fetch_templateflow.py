@@ -2,9 +2,9 @@
 """Download every TemplateFlow file Chimera can request, into TEMPLATEFLOW_HOME.
 
 Run at image build time so that containers work on compute nodes without
-internet access. The queries mirror the ones in chimera/template_preparation.py
-(_prepare_cortical_templates and _prepare_volumetric_templates): when those
-change, change these too, or a run will try to download at run time and fail
+internet access. The queries mirror the ones in chimera/atlas_files.py
+(cortical_atlas_files and volumetric_atlas_files): when those change, change
+these too, or a run will try to download at run time and fail
 offline.
 
 The atlases are read from Chimera's own supraregions_dictionary.json, so an

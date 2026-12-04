@@ -1,14 +1,8 @@
-.PHONY: clean clean-build clean-pyc clean-test clean-docs coverage dist docs help install lint lint/flake8
+.PHONY: help install dev clean clean-build clean-pyc clean-test clean-docs \
+	lint format typecheck test coverage check docs dist
 .DEFAULT_GOAL := help
 
-define BROWSER_PYSCRIPT
-import os, webbrowser, sys
-
-from urllib.request import pathname2url
-
-webbrowser.open("file://" + pathname2url(os.path.abspath(sys.argv[1])))
-endef
-export BROWSER_PYSCRIPT
+PYTHON ?= python
 
 define PRINT_HELP_PYSCRIPT
 import re, sys
@@ -21,17 +15,20 @@ for line in sys.stdin:
 endef
 export PRINT_HELP_PYSCRIPT
 
-BROWSER := python -c "$$BROWSER_PYSCRIPT"
-
 help:
-	@python -c "$$PRINT_HELP_PYSCRIPT" < $(MAKEFILE_LIST)
+	@$(PYTHON) -c "$$PRINT_HELP_PYSCRIPT" < $(MAKEFILE_LIST)
+
+install: ## install the package into the active environment
+	$(PYTHON) -m pip install .
+
+dev: ## install in editable mode with the development tools and pre-commit hooks
+	$(PYTHON) -m pip install -e ".[dev,docs]"
+	pre-commit install
 
 clean: clean-build clean-pyc clean-test clean-docs ## remove all build, test, coverage and Python artifacts
 
 clean-build: ## remove build artifacts
-	rm -fr build/
-	rm -fr dist/
-	rm -fr .eggs/
+	rm -fr build/ dist/ .eggs/
 	find . -name '*.egg-info' -exec rm -fr {} +
 	find . -name '*.egg' -exec rm -f {} +
 
@@ -42,51 +39,36 @@ clean-pyc: ## remove Python file artifacts
 	find . -name '__pycache__' -exec rm -fr {} +
 
 clean-test: ## remove test, coverage and linter cache artifacts
-	rm -fr .tox/
-	rm -f .coverage
-	rm -fr htmlcov/
-	rm -fr .pytest_cache
-	rm -fr .ruff_cache
-	rm -fr .mypy_cache
+	rm -fr .tox/ .coverage coverage.xml htmlcov/
+	rm -fr .pytest_cache .ruff_cache .mypy_cache
 
 clean-docs: ## remove generated Sphinx documentation
 	rm -fr docs/_build/
 
-lint/flake8: ## check style with flake8
-	flake8 chimera tests
+lint: ## check style with ruff and black
+	ruff check chimera tests
+	black --check chimera tests
 
-lint: lint/flake8 ## check style
+format: ## fix what ruff can fix and format with black
+	ruff check --fix chimera tests
+	black chimera tests
 
-test: ## run tests quickly with the default Python
-	python setup.py test
+typecheck: ## type check with mypy
+	mypy chimera
 
-test-all: ## run tests on every Python version with tox
-	tox
+test: ## run the tests
+	$(PYTHON) -m pytest
 
-coverage: ## check code coverage quickly with the default Python
-	coverage run --source chimera setup.py test
-	coverage report -m
-	coverage html
-	$(BROWSER) htmlcov/index.html
+coverage: ## run the tests and write an HTML coverage report to htmlcov/
+	$(PYTHON) -m pytest --cov=chimera --cov-report=term-missing --cov-report=html
 
-docs: ## generate Sphinx HTML documentation, including API docs
-	rm -f docs/chimera.rst
-	rm -f docs/modules.rst
-	sphinx-apidoc -o docs/ chimera
-	$(MAKE) -C docs clean
-	$(MAKE) -C docs html
-	$(BROWSER) docs/_build/html/index.html
+check: lint typecheck test ## run everything CI runs
 
-servedocs: docs ## compile the docs watching for changes
-	watchmedo shell-command -p '*.rst' -c '$(MAKE) -C docs html' -R -D .
+docs: ## build the Sphinx HTML documentation
+	rm -fr docs/_build/
+	sphinx-build -W --keep-going -b html docs docs/_build/html
 
-release: dist ## package and upload a release
-	twine upload dist/*
-
-dist: clean ## builds source and wheel package
-	python setup.py sdist
-	python setup.py bdist_wheel
+dist: clean-build ## build the source and wheel distributions and check them
+	$(PYTHON) -m build
+	$(PYTHON) -m twine check dist/*
 	ls -l dist
-
-install: clean ## install the package to the active Python's site-packages
-	python setup.py install

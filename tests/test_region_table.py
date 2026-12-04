@@ -3,8 +3,8 @@
 import pandas as pd
 import pytest
 
+from chimera.atlas_files import natural_key as _natural_key
 from chimera.core import Chimera
-from chimera.region_table import _natural_key
 from chimera.validation import check_parcellation
 
 

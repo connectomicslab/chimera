@@ -35,7 +35,7 @@ Process a single subject with a specific parcellation:
     )
 
 Batch Processing
-~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~
 
 Process multiple subjects in parallel:
 
@@ -76,7 +76,7 @@ Use a custom parcellation configuration:
     )
 
 Multi-scale Parcellations
-~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Work with multi-scale parcellations like Lausanne or Schaefer:
 
@@ -101,7 +101,7 @@ Command Line Examples
 ---------------------
 
 Basic Command Line Usage
-~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: bash
 

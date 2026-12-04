@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use CHIMERA in your work, please cite it as below, and cite the atlases of the CHIMERA code you used (they are listed in the header of every LUT file CHIMERA writes)."
+type: software
+title: "CHIMERA: An open source framework for combining multiple parcellations of the human brain"
+abstract: >-
+  CHIMERA combines multiple parcellations of the human brain. A ten-character
+  code selects one parcellation source for each of ten supra-regions, and
+  CHIMERA fuses them into a single volumetric parcellation per subject, with
+  its table of labels, names and colors.
+version: 0.4.1
+# The code is Apache-2.0; the GCS atlases bundled in chimera/data/gcs_atlases
+# are CC BY-NC-SA 4.0 (Pijnenburg et al., 2021).
+license:
+  - Apache-2.0
+  - CC-BY-NC-SA-4.0
+repository-code: "https://github.com/connectomicslab/chimera"
+url: "https://chimera-brainparcellation.readthedocs.io"
+keywords:
+  - neuroimaging
+  - parcellation
+  - brain atlas
+  - freesurfer
+  - bids
+  - connectomics
+authors:
+  - family-names: "Alemán-Gómez"
+    given-names: "Yasser"
+    orcid: "https://orcid.org/0000-0001-6067-8639"
+    affiliation: "Connectomics Lab, Radiology Department, CHUV – Lausanne University Hospital"

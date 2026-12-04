@@ -1,4 +1,6 @@
 include AUTHORS.rst
+include CITATION.cff
+include .zenodo.json
 include CONTRIBUTING.rst
 include HISTORY.rst
 include LICENSE
@@ -10,6 +12,7 @@ recursive-include chimera/data/ *.nii.gz
 recursive-include chimera/data/ *.gcs
 recursive-include chimera/data/ *.tsv
 recursive-include chimera/data/ *.txt
+recursive-include chimera/data/ *.md
 recursive-include chimera/config/ *.tsv
 recursive-include chimera/config/ *.json
 

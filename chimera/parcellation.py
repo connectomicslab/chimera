@@ -14,13 +14,13 @@ def _mix_side_prop(st_dict: dict, boolsort: bool = True):
     """
     Method to mix all the properties for a specific supra-region and a specific method.
 
-    Parameters:
+    Parameters
     ----------
     st_dict : dict
         Dictionary containing the properties separated by sides.
 
-    Returns:
-    --------
+    Returns
+    -------
     pipe_dict : dict
         Dictionary containing the pipeline information
 
@@ -72,13 +72,13 @@ def create_extra_regions_parc(aparc: str, offset: int = 5000):
     are included in the Aparc+aseg image and include the regions stored in the Axiliary*.tsv files.
     These files are stored in the config/supraregions folder.
 
-    Parameters:
+    Parameters
     ----------
     aparc : str
         Aparc+aseg image obrained by FreeSurfer.
 
-    Returns:
-    --------
+    Returns
+    -------
     extra_parc : Parcellation object
         Parcellation object containing the extra regions.
 
@@ -150,13 +150,13 @@ def _print_availab_parcels(reg_name=None):
     """
     Print the available parcellations for each supra-region.
 
-    Parameters:
+    Parameters
     ----------
     reg_name : str
         Supra-region name. Default is None.
 
-    Returns:
-    --------
+    Returns
+    -------
 
     """
 

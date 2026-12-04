@@ -5,6 +5,70 @@ History
 Unreleased
 ----------
 
+* The Destrieux cortical parcellation (code X) works. It is the subject's own
+  ``?h.aparc.a2009s.annot``, computed by recon-all, so no template is
+  projected: the new ``native`` method copies it into the outputs. Its entry
+  in the dictionary had a type (``freesurfer``) that no version of Chimera
+  handled, so any code starting with X failed while preparing the templates.
+  The entry now has ``"source": "freesurfer"``, as the other supra-regions
+  taken from FreeSurfer's results, an ``fs_annot`` field naming the
+  annotation, and the parcel ``atlas-Destrieux2009``, so its outputs are named
+  like every other atlas's and the subject's ``aparc.a2009s`` annotation is
+  never overwritten. Without a subject (``Chimera.create_table``), the regions
+  are read from FreeSurfer's ``fsaverage``, which needs ``FREESURFER_HOME``.
+* The Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo atlases
+  (codes C, F, K, M, R and V) now cite Pijnenburg et al. (2021), who
+  reconstructed them as the GCS files Chimera bundles, next to the original
+  atlas: in the dictionary's ``citation`` field, and so in the header of every
+  LUT file Chimera writes, in the README and in the documentation.
+  ``chimera/data/gcs_atlases/README.md`` gives the full reference and states
+  their license, CC BY-NC-SA 4.0 (non-commercial), which differs from
+  Chimera's Apache 2.0; the package's license is now declared as
+  ``Apache-2.0 AND CC-BY-NC-SA-4.0``. Brodmann's name is now spelled correctly in the
+  dictionary's name, description and citation; the atlas identifier and file
+  names keep ``Broadmann1909``, so codes and output names do not change.
+* Fixed parcels being matched by substring, which confused scales whose
+  number is a prefix of another (Schaefer2018 ``scale-100`` and
+  ``scale-1000``):
+
+  - ``--scale 100`` also selected scale 1000.
+  - With every Schaefer2018 scale selected (the default), scale 1000 was
+    converted into the annotation of scale 100, so the scale-1000
+    parcellations of the three networks were never built and scale 100 was
+    built twice. 30 GIFTI files gave 27 parcellations.
+  - When reusing an earlier Chimera parcellation, one of scale 1000 could be
+    taken for scale 100.
+
+  Parcels now match whole BIDS entities (``chimera.atlas_files``). The second
+  Yeo2011 parcel of the dictionary, ``Yeo2011_seg-17n``, gets the
+  ``atlas-`` prefix the others have.  ``--seg`` is now ignored for an atlas
+  without segmentations, as ``--scale`` already was for one without scales,
+  instead of leaving it with no parcels.
+* Removed the bundled atlases that nothing uses: the Schaefer2018,
+  Lausanne2018 and brainnetome annotations (TemplateFlow serves them), the
+  HCPMM1 and Yeo2011 GCS files (codes H and Y use the annotations) and the
+  MNI152NLin2009cAsym template, MIAL67ThalamicNuclei and SUIT volumes
+  (TemplateFlow too). The wheel goes from about 78 MB to 19 MB. A custom
+  parcellation dictionary that pointed a ``"source": "local"`` entry at one
+  of them must now use the TemplateFlow source. The figures in the README
+  now load from ``docs/``, so they also show on PyPI.
+* The bundled-atlas lookup that ``template_preparation`` and ``region_table``
+  each had is now ``chimera.atlas_files``. A local volumetric atlas finds its
+  T1w template by the reference space; it looked for the atlas name in the
+  template's file name, which never matched.
+* The code generator reads the parcellation dictionary through
+  ``chimera.config_manager.load_parcellation_dictionary`` instead of its own
+  copy of the loader.
+* Tooling: the ``Makefile`` runs the project's actual tools (``make check``
+  runs what CI runs; ``setup.py``, flake8 and tox are gone); the docs no
+  longer need ``m2r2`` and build without warnings, which now fail the Read the
+  Docs build; CI builds the distributions in every pull request and fails if
+  the bundled atlases are missing from the wheel or it nears PyPI's size
+  limit; a release fails if its tag does not match the package version;
+  ``mypy`` now checks every module but ``parcellation_builder``; ruff's
+  unused-variable and ``zip(strict=)`` rules are on again; Dependabot keeps
+  the Actions up to date; issues are opened through forms.
+
 * Chimera now logs with Python's ``logging`` instead of printing.  Every
   module logs to its own logger under ``chimera`` and the library never
   configures logging (``chimera/__init__.py`` adds a ``NullHandler``), so a

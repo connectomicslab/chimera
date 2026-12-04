@@ -11,7 +11,10 @@ readme = "README.md"
 authors = [
     {name = "Yasser Aleman Gomez", email = "yasseraleman@protonmail.com"}
 ]
-license = "Apache-2.0"
+# The code is Apache-2.0. The Campbell, Flechsig, Kleist, Smith, Brodmann and
+# von Economo GCS atlases bundled in chimera/data/gcs_atlases are CC BY-NC-SA
+# 4.0 (Pijnenburg et al., 2021); see the README in that folder.
+license = "Apache-2.0 AND CC-BY-NC-SA-4.0"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -45,6 +48,8 @@ dev = [
     "ruff>=0.0.200",
     "mypy>=0.900",
     "pre-commit>=2.15",
+    "build>=1.0",
+    "twine>=5.0",
 ]
 docs = [
     "sphinx==8.2.3",
@@ -103,14 +108,6 @@ ignore = [
     "E501",  # line too long, handled by black
     "B008",  # do not perform function calls in argument defaults
     "C901",  # too complex
-    # The remaining 23 findings are all unused bindings that are deliberate:
-    # attributes unpacked together to document a dict's shape, and calls kept
-    # for their side effects (_set_templateflow_home, tflow.get, gii2annot)
-    # whose return value is not needed. Removing them would lose that context
-    # or, worse, drop the call. Re-enable if the bindings are ever cleaned up.
-    "F841",  # local variable assigned but never used
-    "B007",  # loop control variable not used in body
-    "B905",  # zip() without explicit strict=
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -154,19 +151,9 @@ ignore_missing_imports = true
 # This list is meant to shrink. Drop a module, run mypy, fix what it reports.
 # Counts when this was written:
 #   parcellation_builder  142
-#   region_table           14
-#   core                   12
-#   cli                     7
-#   config_manager          9
-#   processing              3
 [[tool.mypy.overrides]]
 module = [
     "chimera.parcellation_builder",
-    "chimera.region_table",
-    "chimera.core",
-    "chimera.cli",
-    "chimera.config_manager",
-    "chimera.processing",
 ]
 ignore_errors = true
 
@@ -175,6 +162,20 @@ minversion = "6.0"
 addopts = "-ra -q --strict-markers --strict-config"
 testpaths = [
     "tests",
+]
+
+[tool.coverage.run]
+source = ["chimera"]
+omit = [
+    "chimera/__main__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
 ]
 
 [tool.bumpversion]
@@ -191,3 +192,8 @@ replace = "version = \"{new_version}\""
 filename = "chimera/__init__.py"
 search = "__version__ = \"{current_version}\""
 replace = "__version__ = \"{new_version}\""
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+search = "version: {current_version}"
+replace = "version: {new_version}"

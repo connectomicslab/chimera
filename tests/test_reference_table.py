@@ -118,7 +118,10 @@ def test_missing_regions_keep_codes_and_table_entries():
     """
     present = [n for n in EXPECTED if n not in ("ctx-lh-a", "subc-rh-x")]
     parc = _parc({name: k + 1 for k, name in enumerate(present)})
-    voxels = {n: int((parc.data == c).sum()) for n, c in zip(parc.name, parc.index)}
+    voxels = {
+        n: int((parc.data == c).sum())
+        for n, c in zip(parc.name, parc.index, strict=True)
+    }
 
     ref = _ref()
     apply_reference_table(parc, ref)

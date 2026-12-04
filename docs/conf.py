@@ -3,14 +3,9 @@ import sys
 
 sys.path.insert(0, os.path.abspath(".."))
 
-try:
-    import chimera
+import chimera
 
-    version = chimera.__version__
-    release = chimera.__version__
-except ImportError:
-    version = "0.2.1"
-    release = "0.2.1"
+version = release = chimera.__version__
 
 # Project information
 project = "CHIMERA"
@@ -24,24 +19,13 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.intersphinx",
     "sphinx.ext.githubpages",
-    "m2r2",  # Support for Markdown files
 ]
 
-# m2r2 configuration
-source_suffix = {
-    ".rst": "restructuredtext",
-    ".md": "markdown",
-}
-
-# Templates and static files
-templates_path = ["_templates"]
-html_static_path = ["_static"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 # HTML theme
 html_theme = "sphinx_rtd_theme"
 html_theme_options = {
-    "display_version": True,
     "prev_next_buttons_location": "bottom",
     "style_external_links": False,
     "collapse_navigation": True,
