@@ -38,9 +38,11 @@ and "help wanted" is open to whoever wants to implement it.
 Write Documentation
 ~~~~~~~~~~~~~~~~~~~
 
-CHIMERA: An open source framework for combining multiple parcellations could always use more documentation, whether as part of the
-official CHIMERA: An open source framework for combining multiple parcellations docs, in docstrings, or even on the web in blog posts,
-articles, and such.
+CHIMERA could always use more documentation, whether as part of the official
+CHIMERA docs, in docstrings, or even on the web in blog posts, articles, and
+such. The documentation sources are in ``docs/source`` (one page per module in
+``docs/source/modules``); ``docs/README.md`` explains how they are organised
+and built.
 
 Submit Feedback
 ~~~~~~~~~~~~~~~
@@ -84,7 +86,8 @@ Ready to contribute? Here's how to set up `chimera` for local development.
     $ make check
 
    ``make format`` fixes what ruff and black can fix by themselves, and
-   ``make docs`` builds the documentation, failing on any Sphinx warning.
+   ``make docs`` builds the documentation into ``docs/build/html``, failing on
+   any Sphinx warning, as Read the Docs does.
 
 6. Commit your changes and push your branch to GitHub::
 
@@ -101,18 +104,25 @@ Before you submit a pull request, check that it meets these guidelines:
 
 1. The pull request should include tests.
 2. If the pull request adds functionality, the docs should be updated. Put
-   your new functionality into a function with a docstring, and add an entry
-   to the "Unreleased" section of HISTORY.rst.
-3. The pull request should pass CI, which runs on Python 3.11 and 3.12 on
-   Linux, macOS and Windows.
+   your new functionality into a function with a numpy-style docstring, update
+   the page of its module in ``docs/source/modules``, and add an entry to the
+   "Unreleased" section at the top of HISTORY.rst (create it if the last
+   release closed it).
+3. The pull request should pass CI, which runs the tests on Python 3.11, 3.12
+   and 3.13 on Linux, macOS and Windows, and also builds the package and the
+   documentation and scans the code with bandit.
 
 Tips
 ----
 
-To run a subset of tests::
+To run a subset of tests, or all of them in parallel (``pytest-xdist``)::
 
     $ pytest tests/test_atlas_files.py
     $ pytest -k scale
+    $ pytest -n auto
+
+Shared fixtures, such as ``make_parcellation``, which builds a small in-memory
+parcellation, are in ``tests/conftest.py``.
 
 Deploying
 ---------

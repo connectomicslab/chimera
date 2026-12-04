@@ -2,6 +2,40 @@
 History
 =======
 
+Unreleased
+----------
+
+* ``from chimera import Chimera`` and ``from chimera import
+  chimera_parcellation`` work, as the documentation always showed; they raised
+  ``ImportError``. The package imports them on first use, so ``import
+  chimera`` stays light.
+* The documentation has one page per module, with an overview, the main
+  functions and classes and usage examples: seven modules (the code generator,
+  logging, the parcellation builder, the reference and region tables, the
+  template preparation and the validation) had no reference at all, and the
+  API page listed private helpers. The sources moved to ``docs/source``, with
+  ``docs/Makefile`` and ``make.bat``; the changelog and the contributing guide
+  are part of the documentation; ``docs/README.md`` explains how it is built.
+  Read the Docs installs the ``docs`` extra, so ``docs/requirements.txt`` is
+  gone.
+* The README is a shorter landing page: overview, installation (with Conda and
+  Docker), usage with every option (``--config`` was missing), a compact list
+  of the identifiers of every supra-region, how to cite and the license. The
+  full tables of sources and citations are in the documentation, which no
+  longer keeps its own copy of the README. The examples use ten-character
+  codes.
+* Python 3.13 is supported and tested. CI also runs every week, builds the
+  documentation, checks that the source distribution holds every tracked
+  file, and scans the code with bandit and the dependencies with pip-audit.
+* ``MANIFEST.in`` no longer ends directory names with a slash, which
+  setuptools rejects on Windows; the root ``Makefile`` and the new ``NOTICE``,
+  which credits the GCS atlases of Pijnenburg et al. (2021), ship in the
+  source distribution.
+* ``pyproject.toml``: keywords, maintainers, a ``test`` extra with
+  ``pytest-xdist``, ``bump-my-version`` in the ``dev`` extra, minimum versions
+  of the development tools that match the pre-commit hooks, and the bandit
+  and check-manifest settings. ``.editorconfig`` sets the whitespace rules.
+
 0.5.0 (2026-12-04)
 ------------------
 

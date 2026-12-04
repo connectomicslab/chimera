@@ -1,0 +1,23 @@
+CHIMERA
+Copyright 2024-2026 Yasser Alemán-Gómez
+
+This product includes software developed at the Connectomics Lab, Radiology
+Department, CHUV - Lausanne University Hospital.
+
+Third-party atlases
+-------------------
+
+The Campbell (1905), Flechsig (1920), Kleist (1934), Smith (1907), Brodmann
+(1909) and von Economo and Koskinas (1925) cortical atlases in
+chimera/data/gcs_atlases were reconstructed as FreeSurfer GCS files by, and are
+redistributed from:
+
+  Pijnenburg R, Scholtens LH, Ardesch DJ, de Lange SC, Wei Y, van den Heuvel MP.
+  Myelo- and cytoarchitectonic microstructural and functional human cortical
+  atlases reconstructed in common MRI space. NeuroImage 239:118274 (2021).
+  https://doi.org/10.1016/j.neuroimage.2021.118274
+
+They are licensed under the Creative Commons Attribution-NonCommercial-
+ShareAlike 4.0 International license (CC BY-NC-SA 4.0), not under the Apache
+License 2.0 that covers the rest of CHIMERA. See
+chimera/data/gcs_atlases/README.md.
