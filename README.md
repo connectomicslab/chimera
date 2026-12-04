@@ -3,337 +3,144 @@
 [![CI](https://github.com/connectomicslab/chimera/actions/workflows/ci.yml/badge.svg)](https://github.com/connectomicslab/chimera/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/connectomicslab/chimera/branch/main/graph/badge.svg)](https://codecov.io/gh/connectomicslab/chimera)
 [![PyPI version](https://img.shields.io/pypi/v/chimera-brainparcellation.svg)](https://pypi.org/project/chimera-brainparcellation/)
+[![Python versions](https://img.shields.io/pypi/pyversions/chimera-brainparcellation.svg)](https://pypi.org/project/chimera-brainparcellation/)
 [![Documentation Status](https://app.readthedocs.org/projects/chimera-brainparcellation/badge/?version=latest)](https://chimera-brainparcellation.readthedocs.io/en/latest/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24845931.svg)](https://doi.org/10.5281/zenodo.24845931)
 
-<p align="justify">
-Creating multi-source parcellations of the human brain is a fundamental task at several steps of the MRI analysis research workflow. <b>Chimera</b> facilitates this otherwise difficult operation with an intuitive and flexible interface for humans and machines, thereby assisting in the construction of sophisticated and more reliable processing pipelines.
-This repository contains the source code and atlases needed by <b>Chimera</b>.
-</p>
+Creating multi-source parcellations of the human brain is a fundamental task at several steps of the MRI analysis research workflow. **CHIMERA** facilitates this otherwise difficult operation with an intuitive and flexible interface for humans and machines, thereby assisting in the construction of sophisticated and more reliable processing pipelines.
 
-## 📖 Documentation
+📖 **Documentation: <https://chimera-brainparcellation.readthedocs.io>** (installation, quickstart, every parcellation source with its citation, examples and the API reference).
 
-Full documentation is available at: **[https://chimera-brainparcellation.readthedocs.io](https://chimera-brainparcellation.readthedocs.io)**
+## How it works
 
-The documentation includes:
+CHIMERA defines ten supra-regions: cortex, subcortical structures, thalamus, amygdala, hippocampus, hypothalamus, cerebellum, brainstem, gyral white matter and white matter. Each supra-region is filled with the parcellation of a single source, chosen with a one-character identifier. The available sources of every supra-region, with their name, identifier and citation, are configured in a JSON file.
 
-- Complete API reference
-- Installation guide
-- Usage examples
-- Parcellation methodology details
+A **CHIMERA code** is the sequence of ten identifiers, one per supra-region, and it unambiguously describes one combined parcellation (Figure 1B). Given a code, CHIMERA selects the atlas or applies the method of each supra-region, and fuses the results into one volumetric parcellation per subject, with its table of codes, region names and colors. Every subject gets the same codes, so the parcellations of a study can be compared region by region.
 
-### Parcellations fusion
-
-<p align="justify">
-Chimera defines ten different supra-regions (cortex, basal ganglia, thalamus, amygdala, hippocampus, hypothalamus, cerebellum, brainstem, gyral white matter, and white-matter). Basal ganglia includes only the regions that are not labeled as supra-regions. Subdivisions in each supra-region will be populated with the parcellation information of a single source. The available parcellation sources per supra-region, as well as one corresponding parcellation name, and a one-character unique identifier are configured in a JSON (JavaScript Object Notation) file. <br>
-<b>Chimera code</b>: A sequence of ten one-character identifiers (one per each supra-region) unambiguously denotes a single instance of combined parcellation (Figure. 1B). Given the sequence of ten identifier characters, Chimera selects the atlas and/or applies the corresponding methodology to obtain the parcellation for each supra-region. These supra-region-specific parcellations are finally integrated to obtain the combined volumetric parcellation for each input subject, as well as its corresponding tab-separated values table of labels, region names, and rendering colors for visualization.
-Chimera uses FreeSurfer to map cortical templates from fsaverage to individual space. It also applies different methods to obtain the hippocampal subfields and brainstem parcellations as well as the thalamic, amygdala and hypothalamic nuclei segmentations. FIRST and ANTs are also used for segmenting subcortical structures and thalamic nuclei respectively.
-</p>
+CHIMERA uses FreeSurfer to map the cortical templates from fsaverage to each subject, and to obtain the hippocampal subfields, the brainstem parcellation and the thalamic, amygdala and hypothalamic nuclei. FSL FIRST and ANTs are used for the subcortical structures and the atlas-based supra-regions.
 
 ![Chimera supra-regions and parcellation code](https://raw.githubusercontent.com/connectomicslab/chimera/main/docs/Figure1.png)
 
-### Requirements
-
-Required Python Packages
-
-#### Standard Library (Built-in, no installation required)
-
-- [argparse](https://docs.python.org/3/library/argparse.html) - Command-line argument parsing
-- [csv](https://docs.python.org/3/library/csv.html) - CSV file reading and writing
-- [datetime](https://docs.python.org/3/library/datetime.html) - Date and time handling
-- [json](https://docs.python.org/3/library/json.html) - JSON encoder and decoder
-- [operator](https://docs.python.org/3/library/operator.html) - Standard operators as functions
-- [os](https://docs.python.org/3/library/os.html) - Operating system interface
-- [pathlib](https://docs.python.org/3/library/pathlib.html) - Object-oriented filesystem paths
-- [shutil](https://docs.python.org/3/library/shutil.html) - High-level file operations
-- [subprocess](https://docs.python.org/3/library/subprocess.html) - Subprocess management
-- [sys](https://docs.python.org/3/library/sys.html) - System-specific parameters and functions
-- [time](https://docs.python.org/3/library/time.html) - Time access and conversions
-- [typing](https://docs.python.org/3/library/typing.html) - Support for type hints
-
-## Data Science & Analysis
-
-- [numpy](https://pypi.org/project/numpy/) - Fundamental package for scientific computing
-- [pandas](https://pypi.org/project/pandas/) - Data manipulation and analysis library
-- [scipy](https://pypi.org/project/scipy/) - Scientific computing library
-
-## Neuroimaging & Medical Data
-
-- [nibabel](https://pypi.org/project/nibabel/) - Access to neuroimaging file formats
-- [pybids](https://pypi.org/project/pybids/) - BIDS (Brain Imaging Data Structure) toolkit
-- [templateflow](https://pypi.org/project/templateflow/) - Neuroimaging template management
-
-## CLI & User Interface
-
-- [rich](https://pypi.org/project/rich/) - Rich text and beautiful formatting for terminals
-
-## Specialized Tools
-
-- [clabtoolkit](https://pypi.org/project/clabtoolkit/) - Connectomics Lab Toolkit
-
 ## Installation
-
-### Install from PyPI (Recommended)
-
-The easiest way to install CHIMERA is using pip:
 
 ```bash
 pip install chimera-brainparcellation
 ```
 
-This will automatically install all required dependencies including:
+Python 3.11 or newer is required. The Python dependencies are installed with the package. The methods of some supra-regions also need external tools:
 
-- pandas
-- pybids
-- numpy
-- nibabel
-- rich
-- scipy
-- templateflow
-- clabtoolkit (NB: Clabtoolkit requires the dev version as of 20250916)
+- [FreeSurfer](https://surfer.nmr.mgh.harvard.edu/) 7.2 or newer
+- [FSL](https://fsl.fmrib.ox.ac.uk/fsl/fslwiki) (FIRST)
+- [ANTs](http://stnava.github.io/ANTs/)
 
-### Manual Installation
+Each of them can run locally or from a Singularity or Docker container, as set in the pipeline configuration file (`--config`).
 
-Alternatively, you can install all required external packages manually:
+**Conda.** `environment.yaml` (Linux) and `environment-mac.yaml` (macOS) create a `chimera-env` environment with the dependencies and the development tools:
 
 ```bash
-pip install pandas pybids numpy nibabel rich scipy templateflow clabtoolkit
+conda env create -f environment.yaml
+conda activate chimera-env
+pip install -e .
 ```
 
-Or using a requirements.txt file:
+**Docker.** The `Dockerfile` builds an image with Chimera, FreeSurfer 7.4.1, ANTs, FSL FIRST and the TemplateFlow templates, so every code runs without other containers. The comments at its top show how to run it with Docker or convert it for Apptainer, and `scripts/run_chimera_slurm.sh` runs Chimera as a SLURM array job. Because of FSL, the image as a whole is for non-commercial use only.
+
+## Usage
 
 ```bash
-pip install -r requirements.txt
+chimera -b <BIDS directory> -d <derivatives directory> -p <CHIMERA code>
 ```
 
-### requirements.txt content:
+This builds the parcellation of every T1-weighted image of the BIDS dataset. The results are written to `<derivatives directory>/chimera/sub-*/[ses-*/]anat`: the parcellation, its color tables (a LUT, whose header cites every atlas used, and a TSV) and the log of the run.
 
-```
-pandas
-pybids
-numpy
-nibabel
-rich
-scipy
-templateflow
-clabtoolkit
-```
+| Option                   | Description                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `--regions`, `-r`        | List the available parcellations of each supra-region.                                                              |
+| `--bidsdir`, `-b`        | BIDS dataset folder. Several folders can be given, separated by commas.                                             |
+| `--derivdir`, `-d`       | Derivatives folder. Several folders can be given, separated by commas.                                              |
+| `--parcodes`, `-p`       | CHIMERA code: ten one-character identifiers, one per supra-region. Several codes can be given, separated by commas. |
+| `--freesurferdir`, `-fr` | FreeSurfer subjects directory. It is created if it does not exist.                                                  |
+| `--scale`, `-s`          | Scale of a multi-resolution cortical parcellation (e.g. Lausanne or Schaefer).                                      |
+| `--seg`, `-e`            | Segmentation identifier (e.g. the 7 or 17 networks of Schaefer).                                                    |
+| `--nthreads`, `-n`       | Number of subjects processed in parallel (default: number of cores - 4).                                            |
+| `--gencode`, `-g`        | Launch the interactive code generator (sets `--parcodes`, `--seg`, `--scale` and `--growwm`).                       |
+| `--growwm`, `-gw`        | Grow the cortical labels inside the white matter by these distances (mm).                                           |
+| `--subjids`, `-ids`      | Subject IDs separated by commas, or a text file with one ID per line.                                               |
+| `--config`, `-c`         | Pipeline configuration file: how FreeSurfer, FSL and ANTs are run (locally or in a container).                      |
+| `--mergectx`, `-mctx`    | Merge the cortical white matter and the cortical gray matter regions.                                               |
+| `--overwrite`, `-ow`     | Overwrite the results.                                                                                              |
+| `--verbose`, `-v`        | Verbosity: **0** (warnings and errors), **1** (the steps of every subject) or **2** (debug).                        |
 
-Or using the yaml file:
+The command exits with status 1 when any subject failed and 2 on invalid arguments, so batch jobs can detect it.
 
-```bash
-conda env create -f environment.yaml -n chimera --solver=libmamba
-```
+### Examples
 
-Or on Mac:
+1. Three codes for every T1-weighted image of the dataset:
 
-```bash
-conda env create -f environment-mac.yaml -n chimera --solver=libmamba
-```
+   ```bash
+   chimera -b <BIDS directory> -d <derivatives directory> -p LFMFIIFIFF,SFMFIIFIFF,CFMFIIFIFF
+   ```
 
-Required image processing packages:
+2. Only the T1-weighted images listed in a text file, one ID per line (the T1w file name without its suffix and extension):
 
-- [FreeSurfer (version>7.2.0)], [FSL], [ANTs]
+   ```bash
+   chimera -b <BIDS directory> -d <derivatives directory> -p LFMFIIFIFF -ids t1s.txt
+   ```
 
----
+   ```text
+   sub-00001_ses-0001_run-2
+   sub-00001_ses-0003_run-1
+   sub-00001_ses-post_acq-mprage
+   ```
 
-### Options:
+3. Grow the cortical regions 0 and 2 mm inside the white matter:
 
-Brief description of input options:
+   ```bash
+   chimera -b <BIDS directory> -d <derivatives directory> -p LFMFIIFIFF -gw 0,2
+   ```
 
-| Option                   | Description                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `--regions`, `-r`        | List available parcellations for each supra-region.                                                                            |
-| `--bidsdir`, `-b`        | BIDs dataset folder. Different BIDs directories could be entered separating them by a comma.                                   |
-| `--derivdir`, `-d`       | Derivatives folder. Different directories could be entered separating them by a comma.                                         |
-| `--parcodes`, `-p`       | Sequence of ten one-character identifiers (one per each supra-region).                                                         |
-| `--freesurferdir`, `-fr` | FreeSurfer subjects dir. If the folder does not exist it will be created.                                                      |
-| `--scale`, `-s`          | Scale identification. This option should be supplied for multi-resolution cortical parcellations (e.g. Lausanne or Schaeffer). |
-| `--seg`, `-e`            | Segmentation identifier.                                                                                                       |
-| `--nthreads`, `-n`       | Number of processes to run in parallel (default= Number of cores - 4).                                                         |
-| `--gencode`, `-g`        | Launch the interactive parcellation code generator (sets `--parcodes`, `--seg`, `--scale`, and `--growwm`).                    |
-| `--growwm`, `-gw`        | Grow of GM labels inside the white matter (mm).                                                                                |
-| `--subjids`, `-ids`      | Subject IDs. Multiple subject ids can be specified separating them by a comma.                                                 |
-| `--mergectx,`, `-mctx`   | Join cortical white matter and cortical gray matter regions.                                                                   |
-| `--overwrite`, `-ow`     | Overwrite the results.                                                                                                         |
-| `--verbose`, `-v`        | Verbose (**0**, **1** or **2**).                                                                                               |
-| `--help`, `-h`           | Help.                                                                                                                          |
+4. Build the code interactively:
 
----
+   ```bash
+   chimera -b <BIDS directory> -d <derivatives directory> -g
+   ```
 
-##### Usage
+CHIMERA can also be used from Python (`from chimera import Chimera`); see the [quickstart](https://chimera-brainparcellation.readthedocs.io/en/latest/quickstart.html).
 
-General command line to use **Chimera**:
+## Parcellation sources
 
-```sh
-    $ chimera -b <BIDs directory> -d <Derivatives directory> -p <Chimera code>
-```
+The identifiers of every supra-region, in the order of the code. `N` leaves a supra-region out. The [parcellations page](https://chimera-brainparcellation.readthedocs.io/en/latest/parcellations.html) gives the name and citation of each source, and `chimera --regions` lists them.
 
-This command will run Chimera for all the subjects in the BIDs directory.
+| #   | Supra-region           | Identifiers                                                                                                                                                                                                       |
+| --- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Cortex                 | `A` AALv2, `B` Brainnetome, `C` Campbell ¹, `D` Desikan-Killiany, `F` Flechsig ¹, `H` HCP-MMP1, `K` Kleist ¹, `L` Lausanne, `M` Smith ¹, `R` Brodmann ¹, `S` Schaefer, `T` Desikan-Killiany-Tourville, `V` von Economo ¹, `X` Destrieux, `Y` Yeo |
+| 2   | Subcortical structures | `F` aseg, `R` FIRST                                                                                                                                                                                               |
+| 3   | Thalamus               | `F` aseg, `I` FreeSurfer thalamic nuclei, `M` MIAL thalamic nuclei, `R` FIRST                                                                                                                                     |
+| 4   | Amygdala               | `F` aseg, `I` FreeSurfer amygdala nuclei, `R` FIRST                                                                                                                                                               |
+| 5   | Hippocampus            | `F` aseg, `I` FreeSurfer hippocampal subfields, `H` head-body-tail, `R` FIRST                                                                                                                                     |
+| 6   | Hypothalamus           | `F` aseg-based, `I` FreeSurfer hypothalamic subunits                                                                                                                                                              |
+| 7   | Cerebellum             | `A` AALv2, `F` aseg, `S` SUIT                                                                                                                                                                                     |
+| 8   | Brainstem              | `F` aseg, `I` FreeSurfer brainstem structures, `R` FIRST                                                                                                                                                          |
+| 9   | Gyral white matter     | `F` cortical labels grown into the white matter                                                                                                                                                                   |
+| 10  | White matter           | `F` aseg, `J` JHU                                                                                                                                                                                                 |
 
-##### Simple examples
+¹ Reconstructed in fsaverage space by Pijnenburg et al. (2021), [NeuroImage 239:118274](https://doi.org/10.1016/j.neuroimage.2021.118274). Please cite this paper together with the original atlas. These six atlases are licensed under CC BY-NC-SA 4.0 (see [License](#license)).
 
-1. Running **Chimera** for 3 different parcellation codes (LFMFIIFIF,SFMFIIFIF,CFMFIIFIF). This will obtain the combined parcellations for all the T1-weighted images inside the BIDs dataset.
+## Results
 
-```sh
-    $ chimera -b <BIDs directory> -d <Derivatives directory> -p LFMFIIFIF,SFMFIIFIF,CFMFIIFI
-```
-
-2. Running **Chimera** for T1-weighted images included in a txt file:
-
-```sh
-    $ chimera -b <BIDs directory> -d <Derivatives directory> -p LFMFIIFIF -ids <t1s.txt>
-```
-
-Example of **t1s.txt** file
-| sub-00001_ses-0001_run-2
-| sub-00001_ses-0003_run-1
-| sub-00001_ses-post_acq-mprage
-
-3. Cortical volumes will grow 0 and 2 mm respectively inside the white matter for the selected cortical parcellations.
-
-```sh
-    $ chimera -b <BIDs directory> -d <Derivatives directory> -p LFMFIIFIF -gw 0,2
-```
-
-4. Use the interactive code generator to build the parcellation code and white matter growing options:
-
-```sh
-    $ chimera -b <BIDs directory> -d <Derivatives directory> -g
-```
-
-## Main files in the repository
-
-1. chimera.py\_\_: Main python library for performing **Chimera** parcellations.
-2. supraregions_dictionary.json\_\_: JSON file especifying the available parcellation sources per supra-region.
-3. **annot_atlases** and **gcs_atlases**: Folder containing cortical atlases in _.annot_ and _.gcs_ file formats.
-
-#### Parcellations and methodologies for each supra-region
-
-#### 1. Cortical (Supra-region: Cortical)
-
-| Code | Name       | Citation                       | Code | Name                       | Citation                                 |
-| ---- | ---------- | ------------------------------ | ---- | -------------------------- | ---------------------------------------- |
-| `A`  | AALv2      | Rolls et al, 2015              | `B`  | Brainnetome                | Fan et al, 2016                          |
-| `C`  | Campbell   | Campbell, 1905 ¹               | `D`  | Desikan-Killiany           | Desikan et al, 2006                      |
-| `F`  | Flechsig   | Flechsig, 1920 ¹               | `H`  | HCP-MMP1                   | Glasser et al, 2016                      |
-| `K`  | Kleist     | Kleist, 1934 ¹                 | `L`  | Lausanne                   | Symmetric version of Cammoun et al, 2012 |
-| `M`  | Smith      | Smith et al, 1907 ¹            | `R`  | Brodmann                   | Brodmann, 1909 ¹                         |
-| `S`  | Schaefer   | Schaefer et al, 2018           | `T`  | Desikan-Killiany-Tourville | Klein and Tourville, 2012                |
-| `V`  | vonEconomo | von Economo and Koskinas, 1925 ¹   | `X`  | Destrieux                  | Destrieux et al, 2009                    |
-| `Y`  | Yeo        | Yeo et al, 2011                |      |                            |                                          |
-
-¹ Reconstructed in fsaverage space and distributed as FreeSurfer GCS files
-by Pijnenburg R, Scholtens LH, Ardesch DJ, de Lange SC, Wei Y, van den Heuvel MP.
-Myelo- and cytoarchitectonic microstructural and functional human cortical
-atlases reconstructed in common MRI space. _NeuroImage_ 239:118274 (2021).
-<https://doi.org/10.1016/j.neuroimage.2021.118274>. Please cite this paper
-together with the original atlas. These six atlases are licensed under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-(non-commercial use only); the complete packages are available from the
-[Connectome Lab](https://www.connectomelab.nl/).
-
-#### 2. Subcortical (Supra-region: Subcortical)
-
-| Code | Name  | Citation              |
-| ---- | ----- | --------------------- |
-| `F`  | Aseg  | Fischl et al, 2002    |
-| `R`  | FIRST | Patenaude et al, 2011 |
-
-#### 3. Thalamus (Supra-region: Thalamus)
-
-| Code | Name         | Citation                                 | Code | Name       | Citation              |
-| ---- | ------------ | ---------------------------------------- | ---- | ---------- | --------------------- |
-| `F`  | Aseg         | Fischl et al, 2002                       | `I`  | FSThalParc | Iglesias et al, 2018  |
-| `M`  | MIALThalParc | Najdenovska and Aleman-Gomez et al, 2018 | `R`  | FIRST      | Patenaude et al, 2011 |
-
-#### 4. Amygdala (Supra-region: Amygdala)
-
-| Code | Name            | Citation              |
-| ---- | --------------- | --------------------- |
-| `F`  | Aseg            | Fischl et al, 2002    |
-| `I`  | FSAmygHippoParc | Saygin et al, 2017    |
-| `R`  | FIRST           | Patenaude et al, 2011 |
-
-#### 5. Hippocampus (Supra-region: Hippocampus)
-
-| Code | Name | Citation             | Code | Name            | Citation              |
-| ---- | ---- | -------------------- | ---- | --------------- | --------------------- |
-| `F`  | Aseg | Fischl et al, 2002   | `I`  | FSAmygHippoParc | Iglesias et al, 2015  |
-| `H`  | HBT  | Iglesias et al, 2015 | `R`  | FIRST           | Patenaude et al, 2011 |
-
-#### 6. Hypothalamus (Supra-region: Hypothalamus)
-
-| Code | Name           | Citation                   |
-| ---- | -------------- | -------------------------- |
-| `F`  | Aseg           | Based on in-house protocol |
-| `I`  | FSHypoThalParc | Billot et al, 2020         |
-
-#### 7. Cerebellum (Supra-region: Cerebellum)
-
-| Code | Name  | Citation                    |
-| ---- | ----- | --------------------------- |
-| `A`  | AALv2 | Rolls et al, 2015           |
-| `F`  | Aseg  | Fischl et al, 2002          |
-| `S`  | SUIT  | Diedrichsen, J. et al, 2009 |
-
-#### 8. Brainstem (Supra-region: Brainstem)
-
-| Code | Name            | Citation              |
-| ---- | --------------- | --------------------- |
-| `F`  | Aseg            | Fischl et al, 2002    |
-| `I`  | FSBrainStemParc | Iglesias et al, 2015  |
-| `R`  | FIRST           | Patenaude et al, 2011 |
-
-#### 9. Gyral White Matter (Supra-region: GyralWM)
-
-| Code | Name     | Citation                             |
-| ---- | -------- | ------------------------------------ |
-| `F`  | Cortical | Depends on the cortical parcellation |
-
-#### 10. White Matter (Supra-region: WhiteMatter)
-
-| Code | Name | Citation           |
-| ---- | ---- | ------------------ |
-| `F`  | Aseg | Fischl et al, 2002 |
-| `J`  | JHU  | Hua et al, 2008    |
-
-##### Results
-
-<p align="justify">
-Chimera parcellations were generated using the following codes: LFMIIIFIF, HFIIIIFIF, BFIIHIFIF (162, 492 and
-314 regions respectively). Figure 2A shows the corresponding results of the fused parcellations for a single
-subject. By filtering each individual's tractogram with the corresponding Chimera parcellations, we generated
-connectivity matrices (Figure 2B).
-</p>
+Chimera parcellations were generated with the codes LFMIIIFIF, HFIIIIFIF and BFIIHIFIF (162, 492 and 314 regions respectively). Figure 2A shows the fused parcellations of a single subject. Filtering each subject's tractogram with the corresponding Chimera parcellations gave the connectivity matrices of Figure 2B.
 
 ![Fused parcellations and connectivity matrices](https://raw.githubusercontent.com/connectomicslab/chimera/main/docs/Figure2.png)
 
+## Citing
+
+If you use CHIMERA, please cite it through its Zenodo record (the concept DOI always resolves to the latest version), and cite the atlases and methods of the CHIMERA code you used: their references are written in the header of every LUT file CHIMERA produces.
+
+> Alemán-Gómez, Y. CHIMERA: An open source framework for combining multiple parcellations of the human brain. Zenodo. <https://doi.org/10.5281/zenodo.24845931>
+
+GitHub's "Cite this repository" button gives the same reference in APA and BibTeX, from [`CITATION.cff`](https://github.com/connectomicslab/chimera/blob/main/CITATION.cff).
+
 ## License
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-
-Chimera's code is licensed under Apache 2.0. The atlases it bundles keep their
-own licenses: the Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo
-GCS files (codes `C`, `F`, `K`, `M`, `R` and `V`) are licensed under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which
-does not allow commercial use (see
-[`chimera/data/gcs_atlases/README.md`](https://github.com/connectomicslab/chimera/blob/main/chimera/data/gcs_atlases/README.md)).
-
-[FreeSurfer (version>7.2.0)]: https://surfer.nmr.mgh.harvard.edu/
-[FSL]: https://fsl.fmrib.ox.ac.uk/fsl/fslwiki
-[ANTs]: http://stnava.github.io/ANTs/
-[Nifti-1]: https://www.nitrc.org/docman/view.php/26/204/TheNIfTI1Format2004.pdf
-[MNI]: https://www.bic.mni.mcgill.ca/ServicesAtlases/ICBM152NLin2009
-[subprocess]: https://docs.python.org/3/library/subprocess.html
-[numpy]: https://numpy.org/
-[nibabel]: https://nipy.org/nibabel/
-[time]: https://docs.python.org/3/library/time.html
-[os]: https://docs.python.org/3/library/os.html
-[pathlib]: https://docs.python.org/3/library/pathlib.html
-[argparse]: https://docs.python.org/3/library/argparse.html
-[sys]: https://docs.python.org/3/library/sys.html
-[csv]: https://docs.python.org/3/library/csv.html
-[pybids]: https://bids-standard.github.io/pybids/
-[pandas]: https://pandas.pydata.org/
+CHIMERA's code is licensed under the [Apache License 2.0](https://github.com/connectomicslab/chimera/blob/main/LICENSE). The atlases it bundles keep their own licenses: the Campbell, Flechsig, Kleist, Smith, Brodmann and von Economo GCS files (codes `C`, `F`, `K`, `M`, `R` and `V` of the cortex) are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which does not allow commercial use (see [`chimera/data/gcs_atlases/README.md`](https://github.com/connectomicslab/chimera/blob/main/chimera/data/gcs_atlases/README.md) and [`NOTICE`](https://github.com/connectomicslab/chimera/blob/main/NOTICE)).

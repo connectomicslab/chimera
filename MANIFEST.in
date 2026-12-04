@@ -4,19 +4,23 @@ include .zenodo.json
 include CONTRIBUTING.rst
 include HISTORY.rst
 include LICENSE
+include NOTICE
 include README.md
+include Makefile
 
 recursive-include tests *
-recursive-include chimera/data/ *.annot
-recursive-include chimera/data/ *.nii.gz
-recursive-include chimera/data/ *.gcs
-recursive-include chimera/data/ *.tsv
-recursive-include chimera/data/ *.txt
-recursive-include chimera/data/ *.md
-recursive-include chimera/config/ *.tsv
-recursive-include chimera/config/ *.json
+recursive-include chimera/data *.annot
+recursive-include chimera/data *.nii.gz
+recursive-include chimera/data *.gcs
+recursive-include chimera/data *.tsv
+recursive-include chimera/data *.txt
+recursive-include chimera/data *.md
+recursive-include chimera/config *.tsv
+recursive-include chimera/config *.json
 
 recursive-exclude * __pycache__
 recursive-exclude * *.py[co]
 
-recursive-include docs *.rst conf.py *.png requirements.txt
+recursive-include docs *.rst *.py *.png *.md
+include docs/Makefile docs/make.bat
+prune docs/build

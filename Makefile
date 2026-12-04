@@ -43,7 +43,7 @@ clean-test: ## remove test, coverage and linter cache artifacts
 	rm -fr .pytest_cache .ruff_cache .mypy_cache
 
 clean-docs: ## remove generated Sphinx documentation
-	rm -fr docs/_build/
+	rm -fr docs/build/
 
 lint: ## check style with ruff and black
 	ruff check chimera tests
@@ -64,9 +64,9 @@ coverage: ## run the tests and write an HTML coverage report to htmlcov/
 
 check: lint typecheck test ## run everything CI runs
 
-docs: ## build the Sphinx HTML documentation
-	rm -fr docs/_build/
-	sphinx-build -W --keep-going -b html docs docs/_build/html
+docs: ## build the Sphinx HTML documentation, failing on any warning
+	rm -fr docs/build/
+	sphinx-build -W --keep-going -b html docs/source docs/build/html
 
 dist: clean-build ## build the source and wheel distributions and check them
 	$(PYTHON) -m build

@@ -5,9 +5,11 @@ Credits
 Development Lead
 ----------------
 
-* Yasser Aleman Gomez <yasseraleman@protonmail.com>
+* Yasser Alemán-Gómez <yasseraleman@protonmail.com>
 
 Contributors
 ------------
 
-None yet. Why not be the first?
+* Yasser Alemán-Gómez <yasseraleman@protonmail.com> (main contributor)
+
+Want to contribute? See CONTRIBUTING.rst.

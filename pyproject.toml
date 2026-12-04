@@ -9,7 +9,19 @@ version = "0.5.0"
 description = "An open source framework for combining multiple parcellations of the human brain"
 readme = "README.md"
 authors = [
-    {name = "Yasser Aleman Gomez", email = "yasseraleman@protonmail.com"}
+    {name = "Yasser Alemán-Gómez", email = "yasseraleman@protonmail.com"}
+]
+maintainers = [
+    {name = "Yasser Alemán-Gómez", email = "yasseraleman@protonmail.com"}
+]
+keywords = [
+    "neuroimaging",
+    "mri",
+    "brain-parcellation",
+    "brain-atlas",
+    "connectomics",
+    "freesurfer",
+    "bids",
 ]
 # The code is Apache-2.0. The Campbell, Flechsig, Kleist, Smith, Brodmann and
 # von Economo GCS atlases bundled in chimera/data/gcs_atlases are CC BY-NC-SA
@@ -22,6 +34,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
     "Topic :: Scientific/Engineering :: Image Processing",
 ]
@@ -41,15 +54,24 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The floors of the linters match the revisions pinned in .pre-commit-config.yaml,
+# so a local run and the pre-commit hooks agree on formatting and lint rules.
 dev = [
-    "pytest>=6.0",
-    "pytest-cov>=2.0",
-    "black>=22.0",
-    "ruff>=0.0.200",
-    "mypy>=0.900",
-    "pre-commit>=2.15",
-    "build>=1.0",
-    "twine>=5.0",
+    "pytest>=8.0",
+    "pytest-cov>=6.0",
+    "pytest-xdist>=3.6",
+    "black>=26.1",
+    "ruff>=0.16",
+    "mypy>=2.3",
+    "pre-commit>=4.0",
+    "build>=1.2",
+    "twine>=6.1",
+    "bump-my-version>=1.0",
+]
+test = [
+    "pytest>=8.0",
+    "pytest-cov>=6.0",
+    "pytest-xdist>=3.6",
 ]
 docs = [
     "sphinx==8.2.3",
@@ -176,6 +198,30 @@ exclude_lines = [
     "raise NotImplementedError",
     "if __name__ == .__main__.:",
     "if TYPE_CHECKING:",
+]
+
+[tool.bandit]
+exclude_dirs = ["tests", "docs", "docker", "scripts"]
+# Chimera's job is to drive external neuroimaging binaries (FreeSurfer, FSL,
+# ANTs, containers), so importing subprocess and calling it with an argv list is
+# the intended design, not a finding. Everything else is still reported.
+skips = [
+    "B404",  # import subprocess
+    "B603",  # subprocess call without shell=True (argv lists are the safe form)
+]
+
+[tool.check-manifest]
+# Repository configuration that has no place in a source distribution.
+ignore = [
+    ".editorconfig",
+    ".dockerignore",
+    ".pre-commit-config.yaml",
+    ".readthedocs.yaml",
+    "Dockerfile",
+    "docker/**",
+    "scripts/**",
+    "environment.yaml",
+    "environment-mac.yaml",
 ]
 
 [tool.bumpversion]
