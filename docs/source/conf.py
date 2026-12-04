@@ -25,7 +25,6 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinx.ext.napoleon",
     "sphinx.ext.intersphinx",
-    "sphinx.ext.githubpages",
 ]
 
 exclude_patterns = ["build", "Thumbs.db", ".DS_Store"]

@@ -18,6 +18,12 @@ Unreleased
   are part of the documentation; ``docs/README.md`` explains how it is built.
   Read the Docs installs the ``docs`` extra, so ``docs/requirements.txt`` is
   gone.
+* Read the Docs builds the documentation again. Every build since 0.5.0
+  failed, so the published documentation did not show it: Read the Docs also
+  builds an EPUB, and the EPUB builder warned about the ``.nojekyll`` file
+  that ``sphinx.ext.githubpages`` writes, which ``fail_on_warning`` turned
+  into an error. The extension, which only matters on GitHub Pages, is gone,
+  and CI builds the EPUB too.
 * The README is a shorter landing page: overview, installation (with Conda and
   Docker), usage with every option (``--config`` was missing), a compact list
   of the identifiers of every supra-region, how to cite and the license. The
