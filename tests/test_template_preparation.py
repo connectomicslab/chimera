@@ -27,6 +27,13 @@ def subjects_dir(tmp_path, monkeypatch):
     return subjs
 
 
+def _target(link) -> str:
+    r"""Target of a link, without the extended-length prefix that Windows
+    may add to it (the same folder, written as ``\\?\C:\...``)."""
+    target = os.readlink(link)
+    return target[4:] if target.startswith("\\\\?\\") else target
+
+
 def _broken_link(subjects_dir):
     """fsaverage linked to the FreeSurfer of another machine, as recon-all leaves it."""
     link = subjects_dir / "fsaverage"
@@ -41,7 +48,7 @@ def test_broken_link_is_pointed_at_this_freesurfer(fs_home, subjects_dir, caplog
         _repair_reference_link(str(subjects_dir), "fsaverage")
 
     assert link.is_symlink()
-    assert os.readlink(link) == str(fs_home / "subjects" / "fsaverage")
+    assert _target(link) == str(fs_home / "subjects" / "fsaverage")
     assert "/nonexistent/freesurfer" in caplog.text
     # The atlases can now be written where the builder expects them
     (link / "label" / "lh.atlas-Lausanne2018_scale-1.annot").write_bytes(b"")
@@ -55,7 +62,7 @@ def test_working_link_is_left_alone(fs_home, subjects_dir, tmp_path):
     os.symlink(other, link)
 
     _repair_reference_link(str(subjects_dir), "fsaverage")
-    assert os.readlink(link) == str(other)
+    assert _target(link) == str(other)
 
 
 def test_folder_is_left_alone(fs_home, subjects_dir):
@@ -95,7 +102,7 @@ def test_prepare_templates_repairs_the_link(fs_home, subjects_dir):
 
     prepare_templates(chim, fssubj_dir=str(subjects_dir), pipe_dict={})
 
-    assert os.readlink(link) == str(fs_home / "subjects" / "fsaverage")
+    assert _target(link) == str(fs_home / "subjects" / "fsaverage")
     assert chim.parc_dict["Cortical"]["processing"]["method"] == "native"
 
 
@@ -107,4 +114,4 @@ def test_prepare_templates_defaults_to_subjects_dir(fs_home, subjects_dir):
 
     prepare_templates(chim, pipe_dict={})
 
-    assert os.readlink(link) == str(fs_home / "subjects" / "fsaverage")
+    assert _target(link) == str(fs_home / "subjects" / "fsaverage")
