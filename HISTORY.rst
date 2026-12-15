@@ -5,6 +5,12 @@ History
 Unreleased
 ----------
 
+* The TemplateFlow cortical atlases (codes A, B, D, L and S) no longer fail
+  with ``FileNotFoundError`` when ``fsaverage`` in the FreeSurfer directory is
+  a link that does not resolve, as when recon-all ran outside the Chimera
+  container. Chimera writes these atlases into ``fsaverage/label``; it now
+  points such a link at ``$FREESURFER_HOME/subjects/fsaverage`` first, with a
+  warning, and reports a clear error when there is nothing to point it at.
 * The Yeo 2011 parcellations (code Y) no longer keep the medial wall as a
   cortical region. Their annotations name it ``FreeSurfer_Defined_Medial_Wall``,
   which the list of regions to leave out (``medialwall``) did not match, so the

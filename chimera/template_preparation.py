@@ -11,12 +11,67 @@ The public entry point is :func:`prepare_templates`, which mutates
 original method did.
 """
 
+import logging
 import os
 
 import clabtoolkit.freesurfertools as cltfree
 
 from .atlas_files import cortical_atlas_files, parcels_in_name, volumetric_atlas_files
 from .config_manager import _pipeline_info
+
+logger = logging.getLogger(__name__)
+
+
+def _repair_reference_link(fssubj_dir: str, refsubj_name: str) -> None:
+    """Point a broken link to the reference subject at this FreeSurfer's copy.
+
+    recon-all links ``<fssubj_dir>/fsaverage`` to the ``fsaverage`` of the
+    FreeSurfer that ran it. Seen from another installation, such as the Chimera
+    container, that link can point nowhere, and writing the cortical atlases
+    into its ``label`` folder fails. A link that does not resolve is replaced
+    with one to ``$FREESURFER_HOME/subjects/<refsubj_name>``. Folders, and
+    links that resolve, are left as they are.
+
+    Parameters
+    ----------
+    fssubj_dir : str
+        FreeSurfer subjects directory.
+    refsubj_name : str
+        Name of the reference subject, such as ``fsaverage``.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the link is broken and this FreeSurfer has no such reference
+        subject to point it at.
+    """
+    link = os.path.join(fssubj_dir, refsubj_name)
+    if not os.path.islink(link) or os.path.exists(link):
+        return
+
+    broken_target = os.readlink(link)
+    fs_home = os.environ.get("FREESURFER_HOME")
+    target = os.path.join(fs_home, "subjects", refsubj_name) if fs_home else None
+    if target is None or not os.path.isdir(target):
+        raise FileNotFoundError(
+            f"{link} is a link to {broken_target}, which does not exist, and "
+            f"there is no {refsubj_name} in $FREESURFER_HOME/subjects to replace "
+            f"it with. Point the link at a {refsubj_name} folder, or replace it "
+            f"with a copy of one."
+        )
+
+    logger.warning(
+        "%s pointed to %s, which does not exist here; it now points to %s",
+        link,
+        broken_target,
+        target,
+    )
+    # Swap the link in one step, so that nothing ever sees it missing
+    tmp_link = f"{link}.chimera-{os.getpid()}"
+    if os.path.lexists(tmp_link):
+        os.unlink(tmp_link)
+    os.symlink(target, tmp_link, target_is_directory=True)
+    os.replace(tmp_link, link)
 
 
 def _single_file(found, description: str) -> str:
@@ -79,6 +134,7 @@ def prepare_templates(
 
     # Create the simlink to the FreeSurfer directory
     if "Cortical" in chim.parc_dict.keys():
+        _repair_reference_link(fssubj_dir, chim.parc_dict["Cortical"]["reference"])
         cltfree.create_fsaverage_links(
             fssubj_dir,
             fsavg_dir=None,
