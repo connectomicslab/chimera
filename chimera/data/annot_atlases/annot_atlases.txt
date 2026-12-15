@@ -1,3 +1,6 @@
 tpl-fsaverage_hemi-*_den-164k_atlas-HCPMM1_dseg.label
 tpl-fsaverage_hemi-*_den-164k_atlas-Yeo2011_seg-17n_dseg.label
 tpl-fsaverage_hemi-*_den-164k_atlas-Yeo2011_seg-7n_dseg.label
+tpl-fsaverage_hemi-*_den-164k_atlas-AAL_seg-v1_dseg.label
+tpl-fsaverage_hemi-*_den-164k_atlas-AAL_seg-v2_dseg.label
+tpl-fsaverage_hemi-*_den-164k_atlas-AAL_seg-v3_dseg.label
