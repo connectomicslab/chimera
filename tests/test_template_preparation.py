@@ -97,3 +97,14 @@ def test_prepare_templates_repairs_the_link(fs_home, subjects_dir):
 
     assert os.readlink(link) == str(fs_home / "subjects" / "fsaverage")
     assert chim.parc_dict["Cortical"]["processing"]["method"] == "native"
+
+
+def test_prepare_templates_defaults_to_subjects_dir(fs_home, subjects_dir):
+    """Without fssubj_dir, the FreeSurfer folder is SUBJECTS_DIR."""
+    link = _broken_link(subjects_dir)
+    chim = Chimera(parc_code="XFIIHISIFN")
+    chim.parc_dict = {"Cortical": chim.parc_dict["Cortical"]}
+
+    prepare_templates(chim, pipe_dict={})
+
+    assert os.readlink(link) == str(fs_home / "subjects" / "fsaverage")

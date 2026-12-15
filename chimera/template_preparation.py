@@ -129,8 +129,11 @@ def prepare_templates(
     if pipe_dict is None:
         pipe_dict = _pipeline_info()
 
-    # Setting up the FreeSurfer directory
+    # Setting up the FreeSurfer directory. Without one, it is SUBJECTS_DIR,
+    # which set_freesurfer_directory requires.
     cltfree.FreeSurferSubject.set_freesurfer_directory(fssubj_dir)
+    if fssubj_dir is None:
+        fssubj_dir = os.environ["SUBJECTS_DIR"]
 
     # Create the simlink to the FreeSurfer directory
     if "Cortical" in chim.parc_dict.keys():
