@@ -40,6 +40,7 @@ sources of every supra-region are listed in :doc:`parcellations`.
    :caption: Getting started
 
    installation
+   containers
    quickstart
    parcellations
    examples

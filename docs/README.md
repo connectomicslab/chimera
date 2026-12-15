@@ -26,6 +26,7 @@ docs/
     ├── conf.py             Sphinx configuration (the version is read from chimera.__version__)
     ├── index.rst           Landing page and table of contents
     ├── installation.rst    Installation and external tools
+    ├── containers.rst      The Docker image: download, build, run, Apptainer, SLURM
     ├── quickstart.rst      First steps with the command line and the Python API
     ├── parcellations.rst   The sources of every supra-region, with their codes and citations
     ├── examples.rst        Python and command-line examples

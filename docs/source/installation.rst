@@ -32,6 +32,13 @@ CHIMERA requires the following external tools:
 - FSL
 - ANTs
 
+Docker image
+------------
+
+To avoid installing them, run CHIMERA from its Docker image, which contains
+CHIMERA and every tool it needs, also with Apptainer or Singularity on a
+cluster: see :doc:`containers`.
+
 Python Dependencies
 -------------------
 

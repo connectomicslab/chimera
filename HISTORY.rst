@@ -5,6 +5,11 @@ History
 Unreleased
 ----------
 
+* The documentation has a page on the Docker image: how to download it from
+  Docker Hub or build it, run CHIMERA with Docker, convert the image for
+  Apptainer or Singularity, run it on a SLURM cluster, publish a new image,
+  and what to do when the ``fsaverage`` link of the FreeSurfer folder points
+  outside the container.
 * The TemplateFlow cortical atlases (codes A, B, D, L and S) no longer fail
   with ``FileNotFoundError`` when ``fsaverage`` in the FreeSurfer directory is
   a link that does not resolve, as when recon-all ran outside the Chimera

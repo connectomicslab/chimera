@@ -254,3 +254,19 @@ replace = "chimera:{new_version}"
 filename = "Dockerfile"
 search = "chimera-{current_version}.sif"
 replace = "chimera-{new_version}.sif"
+
+# The image tags and release tag in the container guide.
+[[tool.bumpversion.files]]
+filename = "docs/source/containers.rst"
+search = "chimera:{current_version}"
+replace = "chimera:{new_version}"
+
+[[tool.bumpversion.files]]
+filename = "docs/source/containers.rst"
+search = "chimera-{current_version}.sif"
+replace = "chimera-{new_version}.sif"
+
+[[tool.bumpversion.files]]
+filename = "docs/source/containers.rst"
+search = "v{current_version} |"
+replace = "v{new_version} |"

@@ -44,7 +44,7 @@ conda activate chimera-env
 pip install -e .
 ```
 
-**Docker.** The `Dockerfile` builds an image with Chimera, FreeSurfer 7.4.1, ANTs, FSL FIRST and the TemplateFlow templates, so every code runs without other containers. The comments at its top show how to run it with Docker or convert it for Apptainer, and `scripts/run_chimera_slurm.sh` runs Chimera as a SLURM array job. Because of FSL, the image as a whole is for non-commercial use only.
+**Docker.** The `Dockerfile` builds an image with Chimera, FreeSurfer 7.4.1, ANTs, FSL FIRST and the TemplateFlow templates, so every code runs without other containers. It is on Docker Hub as `yasseraleman/chimera`; the [documentation](https://chimera-brainparcellation.readthedocs.io/en/latest/containers.html) shows how to download or build it, run it with Docker, convert it for Apptainer or Singularity, and run it on a SLURM cluster. `scripts/run_chimera_slurm.sh` runs Chimera from a Conda environment as a SLURM array job. Because of FSL, the image as a whole is for non-commercial use only.
 
 ## Usage
 
