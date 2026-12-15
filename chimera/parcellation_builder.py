@@ -47,6 +47,7 @@ from .parcellation import (
 )
 from .processing import launch_fsl_first, run_command
 from .reference_table import (
+    CTX_REG2REM,
     apply_reference_table,
     assembly_blocks,
     build_reference_table,
@@ -1934,13 +1935,7 @@ class ParcellationBuilder:
             ctx_parc = cltparc.Parcellation(
                 parc_file=os.path.join(out_vol_dir, out_vol_name)
             )
-            ctx_parc.remove_by_name(
-                names2remove=[
-                    "unknown",
-                    "medialwall",
-                    "corpuscallosum",
-                ]
-            )
+            ctx_parc.remove_by_name(names2remove=list(CTX_REG2REM))
 
             # Detect the global White Matter
             brain_wm_parc = copy.deepcopy(ctx_parc)

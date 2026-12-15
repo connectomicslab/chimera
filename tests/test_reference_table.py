@@ -1,11 +1,14 @@
 """Tests of the fixed color table shared by every subject of a Chimera parcellation."""
 
+from pathlib import Path
+
 import nibabel as nib
 import numpy as np
 import pandas as pd
 import pytest
 from clabtoolkit.colorstools import invert_colors
 
+import chimera
 from chimera.reference_table import (
     apply_reference_table,
     assembly_blocks,
@@ -161,6 +164,27 @@ def test_cortical_regions_from_annotation(tmp_path):
     ctx = cortical_regions(str(annot), "lh")
     assert ctx["name"] == ["ctx-lh-a", "ctx-lh-b"]
     assert [c.lower() for c in ctx["color"]] == ["#100000", "#200000"]
+
+
+def test_cortical_regions_drop_yeo_medial_wall(tmp_path):
+    # The Yeo 2011 annotations name their medial wall with an underscore
+    names = ["FreeSurfer_Defined_Medial_Wall", "7Networks_1", "7Networks_2"]
+    ctab = np.array([[1, 1, 1, 0, 0], [16, 0, 0, 0, 0], [32, 0, 0, 0, 0]])
+    annot = tmp_path / "lh.yeo.annot"
+    nib.freesurfer.write_annot(str(annot), np.array([0, 1, 2, 2]), ctab, names)
+
+    ctx = cortical_regions(str(annot), "lh")
+    assert ctx["name"] == ["ctx-lh-7Networks_1", "ctx-lh-7Networks_2"]
+
+
+def test_cortical_regions_drop_bundled_yeo_medial_wall():
+    annot_dir = Path(chimera.__file__).parent / "data" / "annot_atlases"
+    for seg, n in (("7n", 7), ("17n", 17)):
+        annot = annot_dir / (
+            f"tpl-fsaverage_hemi-L_den-164k_atlas-Yeo2011_seg-{seg}_dseg.label.annot"
+        )
+        names = cortical_regions(str(annot), "lh")["name"]
+        assert names == [f"ctx-lh-{n}Networks_{i}" for i in range(1, n + 1)]
 
 
 def test_sides_from_table():

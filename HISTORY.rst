@@ -5,6 +5,11 @@ History
 Unreleased
 ----------
 
+* The Yeo 2011 parcellations (code Y) no longer keep the medial wall as a
+  cortical region. Their annotations name it ``FreeSurfer_Defined_Medial_Wall``,
+  which the list of regions to leave out (``medialwall``) did not match, so the
+  color and region tables of both hemispheres had an extra region. The builder
+  now removes the same regions as the tables, from one shared list.
 * ``from chimera import Chimera`` and ``from chimera import
   chimera_parcellation`` work, as the documentation always showed; they raised
   ``ImportError``. The package imports them on first use, so ``import

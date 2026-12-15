@@ -40,8 +40,10 @@ from .validation import WM_OFFSET
 EXTRA_OFFSET = 5000
 BRAIN_WM = ("wm-brain-whitematter", "#ffffff", 1.0)
 
-# Cortical regions that are never part of a Chimera parcellation
-CTX_REG2REM = ["unknown", "medialwall", "corpuscallosum"]
+# Cortical regions that are never part of a Chimera parcellation, matched as
+# case-insensitive substrings of the region name. "medial_wall" catches the
+# FreeSurfer_Defined_Medial_Wall label of the Yeo 2011 annotations.
+CTX_REG2REM = ["unknown", "medialwall", "medial_wall", "corpuscallosum"]
 
 # Order of the hemispheres in the parcellation
 HEMI_ORDER = ("rh", "lh")

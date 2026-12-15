@@ -52,8 +52,8 @@ def build_region_table(
     reg2rem : list or str, optional
         Cortical regions to leave out: a region is left out when its name
         contains one of these strings, ignoring case. Default is
-        ["unknown", "medialwall", "corpuscallosum"], the regions the builder
-        removes.
+        ``CTX_REG2REM`` (unknown, medial wall, corpus callosum), the regions
+        the builder removes.
 
     pipe_dict : dict
         Pipeline configuration dictionary.  If ``None`` it is resolved with
